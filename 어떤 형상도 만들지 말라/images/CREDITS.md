@@ -8,7 +8,7 @@
 | 01_moses_rembrandt.jpg | https://commons.wikimedia.org/wiki/File:Rembrandt_-_Moses_with_the_Ten_Commandments_-_Google_Art_Project.jpg | 렘브란트 (1659), 베를린 국립회화관 | Public domain |
 | 02_arch_titus_menorah.jpg | https://commons.wikimedia.org/wiki/File:Carrying_off_the_Menorah_from_the_Temple_in_Jerusalem_depicted_on_a_frieze_on_the_Arch_of_Titus_in_the_Forum_Romanum.JPG | 사진 Laurel Lodged (2010) | Public domain |
 | 02_dura_red_sea.jpg | https://commons.wikimedia.org/wiki/File:Dura_Europos_fresco_Jews_cross_Red_Sea.jpg | 두라 에우로포스 회당 벽화 (244~256년경), 다마스쿠스 국립박물관 | Public domain |
-| 03_kaaba_persian_drawing.jpg | https://commons.wikimedia.org/wiki/File:De_Kaaba,_in_vogelvlucht_gezien,_AK-MAK-1543.jpg | 작자 미상 (19세기), 라익스뮤지엄 AK-MAK-1543 | CC0 |
+| 03_kaaba_persian_drawing.jpg | https://commons.wikimedia.org/wiki/File:De_Kaaba,_in_vogelvlucht_gezien,_AK-MAK-1543.jpg | 작자 미상 (이란, 19세기), 라익스뮤지엄 AK-MAK-1543 | CC0 |
 | 03_siyer_i_nebi_uhud.jpg | https://commons.wikimedia.org/wiki/File:The_Prophet_Muhammad_and_the_Muslim_Army_at_the_Battle_of_Uhud.jpg | 작자 미상, 『시예리 네비』 사본 (이스탄불, 1594년경), 코펜하겐 다비드 컬렉션 | Public domain |
 | 03_cordoba_mihrab.jpg | https://commons.wikimedia.org/wiki/File:Great_Mosque_of_Cordoba,_mihrab_area,_10th_century_(16)_(29801946056).jpg | 사진 Richard Mortel (2016) | CC BY 2.0 |
 | 04_bharhut_ajatasatru.jpg | https://commons.wikimedia.org/wiki/File:007_Ajatasatru_Worships_the_Buddha.jpg | 사진 Anandajoti Bhikkhu, 콜카타 인도 박물관 | CC BY-SA 4.0 |
