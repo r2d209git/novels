@@ -1,0 +1,16 @@
+export const ITEMS = {
+  bow: { name: '어머니의 각궁', note: '소청하가 남긴 활. 화살 끝에 짧은 금 세 개.' },
+  jade: { name: '옥패 靑荷', note: '연꽃 모양의 흰 옥. 뒷면의 획은 글자가 아니라 길이다.' },
+  receipt: { name: '고운의 찻값 쪽지', note: '획 끝이 뒤로 살짝 튕겨 올라간다.' },
+  map: { name: '아미산 지도', note: '육청완이 밤사이 그려 준 길.' },
+  handkerchief: { name: '매화 손수건', note: '연소혜가 건넸다. "살아서 돌아오시오."' },
+  seonghwa: { name: '성화패', note: '명교의 신표. 짝이 있어 서로의 자리를 안다.' },
+  needles: { name: '은침 아홉', note: '아이샤의 침. 흑사독을 뽑아낸 것.' },
+  tiger: { name: '호두패', note: '황금 씨족의 패. "돌려받으러 갈 거야."' },
+  arrow: { name: '명적', note: '우는 화살. 바린의 사내들이 맡겼다.' },
+  rubbing: { name: '南 수결 탁본', note: '대도 서고에서 떠낸 서명. 마지막 획이 튕긴다.' },
+  pebble: { name: '원을 그은 조약돌', note: '장군보가 준 효험 없는 부적.' },
+  dragonsaber: { name: '도룡도', note: '빛을 돌려주지 않는 검은 칼. 쥔 자에게 다 달라고 한다.' },
+  coins: { name: '찻값 아홉 닢', note: '고운이 돌려준 거스름돈.' },
+  decree: { name: '칸의 답', note: '떨리는 손으로 쓴 네 글자. 汝父不叛.' },
+};

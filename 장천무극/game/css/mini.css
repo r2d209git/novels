@@ -1,0 +1,23 @@
+/* 놀이 무대. 색은 base.css 변수만 쓴다. */
+.mini-root { position: absolute; inset: 0; overflow: hidden; background: var(--night); color: var(--paper);
+  font-family: var(--serif); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.mini-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.mini-hud { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 18px; right: 74px; pointer-events: none; }
+.mini-goal { margin: 0; font-size: 15px; line-height: 1.5; color: var(--gold); text-shadow: 0 1px 6px var(--night); word-break: keep-all; }
+.mini-line { position: absolute; left: 24px; right: 24px; top: 17%; margin: 0 auto; max-width: 30em; text-align: center;
+  font-size: clamp(18px, 4.8vw, 23px); line-height: 1.6; word-break: keep-all; pointer-events: none; opacity: 0;
+  text-shadow: 0 0 14px var(--night), 0 1px 3px var(--night); transform: translateY(6px); transition: opacity .35s, transform .35s; }
+.mini-line.is-on { opacity: 1; transform: none; }
+.mini-hint { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); margin: 0;
+  text-align: center; font-size: 16px; line-height: 1.5; color: var(--moon); word-break: keep-all; pointer-events: none;
+  text-shadow: 0 0 10px var(--night), 0 1px 3px var(--night); }
+.is-low .mini-line { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
+.is-low .mini-line.is-on ~ .mini-hint { opacity: 0; }
+.mini-intro { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 24px 28px; text-align: center;
+  background: color-mix(in srgb, var(--night) 45%, transparent); transition: opacity .4s; }
+.mini-intro.is-off { opacity: 0; pointer-events: none; }
+.mini-intro-name { margin: 0; font-family: var(--brush); font-weight: 400; font-size: clamp(38px, 11vw, 58px); line-height: 1.2; color: var(--paper); }
+.mini-intro-name::after { content: ""; display: block; width: 44px; height: 2px; margin: 16px auto 0; background: var(--blood); }
+@media (max-height: 480px) { .mini-line { top: 22%; } .mini-hint { bottom: 8px; font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .mini-line, .mini-intro { transition: none; } }

@@ -1,0 +1,123 @@
+// 결투 순수 엔진. DOM도 시계도 모른다.
+// createDuel(cfg) → state,  step(state, dtMs, input) → {state, events}
+// input: {strike:누름, guard:누름, dodge:방금 탭, ally:방금 탭}
+import { foeFor } from './foes.js';
+import { DIFFICULTY, ME, GI_MAX, RESERVE, ALLIES } from './rules.js';
+import { stepMe } from './me.js';
+import { stepFoe, foeHurt, openFoe, interruptFoe } from './foe.js';
+
+const SUBSTEP = 0.01;
+const TIRE_AFTER = 90; // 너무 길어지면 상대가 점점 지친다
+
+export function createDuel({ foe, arts, ally = null, difficulty = 'normal', bond = 0, seed = 1 }) {
+  const base = foeFor(foe, []);
+  if (!base) throw new Error(`모르는 상대: ${foe}`);
+  const known = [...new Set([...(arts ?? base.arts), ...(base.needs ?? [])])];
+  const def = foeFor(foe, known);
+  const diff = DIFFICULTY[difficulty] ?? DIFFICULTY.normal;
+  const hp = def.hp * diff.foeHp;
+  return {
+    foeId: foe, met: known, difficulty, t: 0, rng: seed >>> 0, over: null,
+    arts: known,
+    ally: ALLIES[ally] ? { id: ally, used: false, bond: Math.max(0, Math.min(10, bond)) } : null,
+    slow: 0, reveal: 0, layer: 0, timeLeft: def.time ?? 0,
+    me: { hp: ME.hp, gi: GI_MAX, state: 'idle', st: 0, charge: 0, ward: 0, ring: null, sky: 0, evaded: false, buffer: 0, received: 0, armed: true },
+    foe: { hp, maxHp: hp, state: 'idle', st: 0, wait: 1.2, clock: 0, move: null, next: null, done: 0, marked: 0, faked: false, dodged: 0, phase: 0, pulls: 0 },
+    stats: { perfect: 0, reserve: 0, hitsTaken: 0, time: 0, received: 0, regrets: 0 },
+  };
+}
+
+export function step(state, dtMs, input = {}) {
+  if (state.over) return { state, events: [] };
+  const s = draft(state);
+  const cx = context(s);
+  let left = Math.max(0, dtMs) / 1000;
+  let now = input;
+  while (left > 1e-6 && !s.over) {
+    const dt = Math.min(SUBSTEP, left);
+    tick(cx, dt, now);
+    left -= dt;
+    now = { strike: input.strike, guard: input.guard };
+  }
+  return { state: s, events: cx.events };
+}
+
+const draft = (s) => ({
+  ...s, me: { ...s.me, ring: s.me.ring && { ...s.me.ring } }, foe: { ...s.foe }, stats: { ...s.stats }, ally: s.ally && { ...s.ally },
+});
+
+function context(s) {
+  const events = [];
+  return {
+    s, events, def: foeFor(s.foeId, s.met), diff: DIFFICULTY[s.difficulty] ?? DIFFICULTY.normal,
+    has: (art) => s.arts.includes(art),
+    emit: (type, data = {}) => events.push({ type, t: s.t, ...data }),
+    rand: () => nextRandom(s),
+  };
+}
+
+function nextRandom(s) { // mulberry32
+  s.rng = (s.rng + 0x6d2b79f5) >>> 0;
+  let r = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng);
+  r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+  return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+}
+
+function tick(cx, dt, input) {
+  const { s, def } = cx;
+  s.t += dt;
+  s.stats.time = s.t;
+  s.slow = Math.max(0, s.slow - dt);
+  s.reveal = Math.max(0, s.reveal - dt);
+  if (input.ally) callAlly(cx);
+  stepMe(cx, dt, input);
+  if (!s.over) stepFoe(cx, dt * (s.slow > 0 ? 0.5 : 1));
+  if (!s.over && def.goal === 'endure') {
+    s.timeLeft = Math.max(0, s.timeLeft - dt);
+    if (s.timeLeft === 0) finish(cx, 'win');
+  }
+  if (!s.over) checkEnd(cx);
+}
+
+function checkEnd(cx) {
+  const { s, def } = cx;
+  if (def.goal === 'scripted') {
+    // 필패: 먼저 쓰러지지도, 끝없이 버티지도 못한다. 손가락이 굽는 순간으로 간다
+    if (s.me.hp <= def.hpFloor || s.t > def.clawAt) s.foe.hp = Math.min(s.foe.hp, s.foe.maxHp * def.phases.at(-1).at);
+    s.me.hp = Math.max(def.hpFloor, s.me.hp);
+    return;
+  }
+  if (s.me.hp <= 0) finish(cx, 'lose');
+  else if (s.foe.hp <= 0 && def.goal === 'beat') finish(cx, 'win');
+}
+
+export function finish(cx, result, scripted = false) {
+  const { s, def } = cx;
+  s.over = { result, scripted, gather: result === 'win' && Boolean(def.gather) };
+  s.me.hp = Math.max(0, s.me.hp);
+  cx.emit('over', { ...s.over });
+}
+
+function callAlly(cx) {
+  const { s } = cx;
+  const a = s.ally;
+  if (!a || a.used) return;
+  a.used = true;
+  const more = 1 + a.bond * 0.04;
+  cx.emit('ally', { id: a.id });
+  const heal = (n) => { s.me.hp = Math.min(ME.hp, s.me.hp + n * more); };
+  if (a.id === 'soso') heal(35);
+  if (a.id === 'cheongwan') { s.slow = 5 * more; s.reveal = 9 * more; }
+  if (a.id === 'sohye') openFoe(cx, 2.2 * more, 'ally');
+  if (a.id === 'aisha') {
+    heal(18);
+    s.me.gi = Math.min(GI_MAX, Math.max(s.me.gi, RESERVE) + 4);
+    if (['regret', 'tangle', 'hurt'].includes(s.me.state)) { s.me.state = 'idle'; s.me.st = 0; }
+  }
+  if (a.id === 'arana') { interruptFoe(cx); foeHurt(cx, 5, 'ally'); openFoe(cx, 1.4 * more, 'ally'); }
+}
+
+export const tiredness = (s) => 1 + Math.max(0, s.t - TIRE_AFTER) / 15;
+// 화면·봇이 쓰는 읽기 도우미
+export const remaining = (s) => s.me.gi - s.me.charge;
+export const guardArt = (s) => ['sky', 'circle', 'flow'].find((a) => s.arts.includes(a)) ?? null;

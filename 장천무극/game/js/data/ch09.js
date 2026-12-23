@@ -1,0 +1,231 @@
+// 제9장 江南血月 — 강남의 붉은 달
+export default {
+  id: 'ch09', no: 9, hanja: '江南血月', title: '강남의 붉은 달',
+  place: '양주', season: '1290년 시월 보름',
+  start: 'shrine',
+  scenes: {
+    shrine: { bg: 'yangzhou', weather: 'none', music: 'tension', next: 'barin', steps: [
+      { t: 'narr', text: '양주는 물 위에 있었다. 스물넷 다리에 달 밝은 밤을 노래하던 성. 닷새 뒤 보름, 이 성이 피로 씻길 것이었다.' },
+      { t: 'narr', text: '여섯은 흩어졌다. 당소소는 막대 하나를 짚고, 소금 창고 사이의 무너진 사당으로 혼자 갔다.' },
+      { t: 'say', who: 'villager', name: '소금 짐꾼 장로', text: '진삼의 마지막 제자라고? 이런 콩알만 한 계집애를?', mood: 'laugh' },
+      { t: 'say', who: 'soso', text: '사부라고 하면 질색하셨어요. 그냥 만두를 사 주셨어요. 팔 년 동안. 그리고 이 매듭을 가르쳐 주셨어요.' },
+      { t: 'narr', text: '눈먼 노파의 주름진 손가락이 막대 끝마디를 더듬었다. 매듭 위에서 멈췄다. 오래.' },
+      { t: 'say', who: 'elder', name: '눈먼 노파', text: '……홍(洪) 방주의 매듭이구나. 방주께서 직접 가르치신 사람만 아는. 무엇 때문에 왔느냐, 꼬마야.' },
+      { t: 'say', who: 'soso', text: '닷새 뒤에 몽골 군대가 성을 쓸어버린대요. 남궁벽이 양주를 바쳤어요. 양양 동문을 연 것도 그 사람이에요.' },
+      { t: 'say', who: 'villager', name: '소금 짐꾼 장로', text: '명교가 운하 밑으로 길을 낸다고? 개방더러 사교 놈들이랑 손을 잡으라는 거냐?', mood: 'angry' },
+      { t: 'choice', prompt: '(당소소) 오십 쌍의 눈이 작은 아이를 보고 있다.', options: [
+        { text: '“아저씨는 지금 뭐 하고 있어요?”', heart: 'yong', bond: { soso: 1 }, steps: [
+          { t: 'say', who: 'soso', text: '사교 놈들은 지금 진흙 퍼내고 있어요. 양주 사람들 살리려고.' },
+        ] },
+        { text: '“안 도와주시면 아이들한테 갈 거예요.”', heart: 'ji', bond: { soso: 1 }, steps: [
+          { t: 'say', who: 'soso', text: '다리 밑 아이들은 개구멍까지 다 알아요. 나도 그런 아이였으니까.' },
+        ] },
+        { text: '고개를 깊이 숙인다', heart: 'in', bond: { soso: 1 }, steps: [
+          { t: 'say', who: 'soso', text: '도와주세요. 저 혼자서는 이천 명을 못 깨워요.', mood: 'sad' },
+        ] },
+      ] },
+      { t: 'say', who: 'elder', name: '눈먼 노파', text: '죽어서도 고집이구나, 진삼. ……양주 개방은 이 아이를 따른다.', mood: 'laugh' },
+      { t: 'say', who: 'elder', name: '눈먼 노파', text: '방주가 없으니까, 방주의 매듭을 가진 아이를 따르는 거다. 그게 개방이다.' },
+      { t: 'sfx', id: 'drum' },
+      { t: 'narr', text: '탁. 탁. 오십 개의 막대가 한꺼번에 바닥을 쳤다. 당소소는 고개를 숙인 채, 울음을 참느라 어깨를 떨었다.' },
+      { t: 'say', who: 'soso', text: '……외상, 이제 갚을 수 있겠다.', mood: 'soft' },
+    ] },
+
+    barin: { bg: 'steppenight', weather: 'none', music: 'steppe', next: 'letter', steps: [
+      { t: 'narr', text: '성 북쪽 들판, 바린의 늑대 깃발. 사흘째 나오지 않는다는 천호장의 게르에서 아라나의 목소리가 새어 나왔다.' },
+      { t: 'say', who: 'arana', text: '명을 따를 거야? 아이들을 벨 거야? 너 그거 하면 나 평생 너 안 봐! 차가안도 안 보여 줘!', mood: 'sad' },
+      { t: 'say', who: 'temur', text: '……명을 거부하면 바린은 다시 반역 씨족이 된다. 아버지가 숙부 목을 베어 가며 지킨 바린이.', mood: 'sad' },
+      { t: 'bg', id: 'ger', weather: 'none' },
+      { t: 'narr', text: '소백은 화로 곁에 앉아 화살 한 대를 내밀었다. 회색 늑대 깃. 뼈로 깎은 명적.' },
+      { t: 'say', who: 'temur', text: '너도 명을 거부하라고 말하러 온 거냐. ……말은 됐다. 허리띠나 잡아라.' },
+      { t: 'mini', game: 'buh', level: 1 },
+      { t: 'narr', text: '이번에도 하늘을 본 것은 테무르부카였다. 게르의 천창으로 조각난 하늘이 보였다. 그는 한참 일어나지 않았다.' },
+      { t: 'choice', prompt: '테무르부카의 손이 아버지의 칼자루를 쥐고 있다.', options: [
+        { text: '“형님이 정하실 일입니다.”', heart: 'ji', flag: 'c9_temurChoice', steps: [
+          { t: 'say', who: 'sobaek', text: '그 밤에 두 분은 스스로 정하셨습니다. 누가 시킨 게 아니라. 이번에는 형님이 정하십시오.' },
+        ] },
+        { text: '“정하실 때까지 기다리겠습니다.”', heart: 'in', bond: { arana: 1 }, steps: [
+          { t: 'narr', text: '아라나가 무어라 외치려다 입을 다물었다. 화로의 불꽃만 타닥거렸다.' },
+        ] },
+        { text: '“보름 밤에는 저도 거기 있습니다.”', heart: 'yong', bond: { arana: 1 }, steps: [
+          { t: 'say', who: 'temur', text: '……네 앞에 서란 말이냐, 네 옆에 서란 말이냐.' },
+          { t: 'say', who: 'sobaek', text: '바린으로 서 계십시오. 큰아버지가 아버지 앞에서 멈췄던 것처럼.' },
+        ] },
+      ] },
+      { t: 'say', who: 'temur', text: '……보름 밤까지 정하지 못하면?' },
+      { t: 'say', who: 'sobaek', text: '그럼 그 화살을 쏘십시오. 하늘로요. 그다음은 하늘이 정하겠지요.', mood: 'soft' },
+      { t: 'say', who: 'temur', text: '……이 건방진 놈.', mood: 'soft' },
+      { t: 'bg', id: 'steppenight', weather: 'none' },
+      { t: 'narr', text: '게르를 나선 뒤, 둘이 함께 웃는 소리가 들렸다. 그 웃음이 무엇을 정한 웃음인지, 소백은 묻지 않았다.' },
+    ] },
+
+    letter: { bg: 'yangzhou', weather: 'none', music: 'lamp', next: 'eve', steps: [
+      { t: 'narr', text: '성 남쪽 객잔의 이층 끝방. 곽양이 소백을 보고 멈췄다. 어깨에 얹은 손이 떨렸다.' },
+      { t: 'say', who: 'gwakyang', text: '……셋을 남기라 했는데. 너는 열을 다 내고 아무것도 남기지 않았구나. 그런데 모자란 데가 없어.', mood: 'shock' },
+      { t: 'say', who: 'sobaek', text: '고묘에서 배웠습니다. 얼굴은 못 뵈었습니다. 목소리와, 왼손만.' },
+      { t: 'narr', text: '곽양의 얼굴에서 핏기가 빠져나갔다. 의자를 더듬어 앉았다. 무릎 위에서 손가락이 미끄러졌다.' },
+      { t: 'say', who: 'gwakyang', text: '……그 사람이. 살아 계셨구나. 언니와 함께.', mood: 'soft' },
+      { t: 'say', who: 'sobaek', text: '금침 세 개의 소원은 다 들어주었다고 하셨습니다. 바보 같은 짓 하지 말라는 세 번째 약속도 지켰다고.' },
+      { t: 'narr', text: '곽양이 웃었다. 아주 오래 기다리던 편지를 받은 사람처럼. 적힌 말이 기다리던 것이 아니어도.' },
+      { t: 'say', who: 'gwakyang', text: '……바보. 세 번째 바늘에 내가 정말 담고 싶었던 건 그게 아니었는데. 끝까지 모른 척하는구나.', mood: 'soft' },
+      { t: 'say', who: 'gwakyang', text: '이 검과 그 칼 안에는 두루마리가 하나씩 들었다. 맞부딪쳐야 나온다. 그 칼을 되찾는 것도, 그 뒤를 정하는 것도 네 일이다.' },
+      { t: 'narr', text: '창밖 강가에 붉은 단이 올라가고 있었다. 붉은 가사의 그림자가 멀리서 고개를 돌렸다. 사가라였다.' },
+      { t: 'say', who: 'sobaek', text: '이번에는 저쪽이 저를 읽으려 하네요. 그런데 안 읽힐 겁니다.' },
+    ] },
+
+    eve: { bg: 'yangzhou', weather: 'none', music: 'tension', next: 'rite', steps: [
+      { t: 'narr', text: '골목에 소문이 돌았다. 소리 없이. 달이 붉어지거든 아이를 업고, 짐은 들지 말고, 거지 아이를 따라가라.' },
+      { t: 'say', who: 'cheongwan', text: '이천삼백. 따라나설 이웃까지 치면…… 셈이 안 돼요. 처음으로, 셈이 안 되는 게 좋네요.', mood: 'soft' },
+      { t: 'say', who: 'cheongwan', text: '그런데 옛 수문이 좁아요. 다 빠져나가려면 반 시진. 누군가 예식을 길게 끌어 줘야 해요.' },
+      { t: 'say', who: 'jodaebung', text: '강가에는 우리 서른이 서겠네. 숨지 않고. 그자가 우리 앞에서 무슨 얼굴을 하는지 보겠네.' },
+      { t: 'bg', id: 'bridge', weather: 'none' },
+      { t: 'narr', text: '보름 전날 밤. 지붕 얹은 나무다리 끝에 검은 털옷이 서 있었다. 왼쪽 귀가 반쯤 없는 사내, 오락.' },
+      { t: 'say', who: 'orak', text: '금정에서 네 몸은 말을 많이 했다. 지금은 침묵이 넓구나. ……빚 이야기를 하러 왔다.' },
+      { t: 'say', who: 'orak', text: '내일 해시, 월식이다. 달이 붉어지면 흑응원이 남문을 닫고 들어간다. 그 쪽문을 맡은 게 우리 제칠대다.' },
+      { t: 'say', who: 'orak', text: '제칠대는 늦을 것이다. 차 한 잔 마실 동안. 그게 귀 하나 값이다.' },
+      { t: 'choice', prompt: '오락이 등을 보인 채 걸음을 멈췄다.', options: [
+        { text: '“목숨 하나 값은요?”', heart: 'ji', steps: [
+          { t: 'say', who: 'orak', text: '……그건 아직 모르겠다.' },
+        ] },
+        { text: '“다치지 마십시오.”', heart: 'in', flag: 'c9_orakKind', steps: [
+          { t: 'say', who: 'orak', text: '……나한테 그런 말을 하는 놈은, 네가 처음이다.' },
+        ] },
+        { text: '“차 한 잔이면 충분합니다.”', heart: 'yong', steps: [
+          { t: 'say', who: 'orak', text: '허세 부리는 버릇은 그대로군. 그건 마음에 든다.', mood: 'laugh' },
+        ] },
+      ] },
+    ] },
+
+    rite: { bg: 'bloodmoon', weather: 'none', music: 'tension', next: 'blade', steps: [
+      { t: 'sfx', id: 'gong' },
+      { t: 'narr', text: '시월 보름. 모래톱에 횃불 수백 개. 단 위에 사가라. 그 아래 무릎 꿇은 흰 장포는, 더는 희지 않았다.' },
+      { t: 'narr', text: '서기가 조서를 읽었다. 칼과 의군 두령 이백의 이름을 바친 공으로, 남궁벽을 강남 선위사로 삼는다.' },
+      { t: 'say', who: 'namgung', text: '……바칩니다.' },
+      { t: 'narr', text: '칼을 받쳐 든 두 손이 떨렸다. 놓으려는 손과 놓지 않으려는 손이 같은 손이었다.' },
+      { t: 'bg', id: 'yangzhou', weather: 'none' },
+      { t: 'narr', text: '같은 시각, 성 동쪽의 옛 수문. 아이를 업은 아낙, 늙은 어미의 손을 잡은 사내. 소리 없이 줄을 섰다.' },
+      { t: 'say', who: 'hasan', text: '길은 열렸다. 물이 허리까지 온다. 아이는 어깨에 태워라.' },
+      { t: 'say', who: 'aisha', text: '손 잡아. 하나씩. ……아직 반도 안 나갔어.' },
+      { t: 'narr', text: '육청완의 금 소리가 물 위로 흘렀다. 아직 괜찮다는 뜻. 골목마다 당소소의 막대가 대답했다. 탁. 탁.' },
+      { t: 'mini', game: 'evac', level: 1 },
+      { t: 'if', flag: 'lastWin', then: [
+        { t: 'say', who: 'soso', text: '동쪽 골목 끝! 다음 줄! 뛰지 말고, 울지 말고, 등불만 봐!' },
+      ], else: [
+        { t: 'say', who: 'soso', text: '괜찮아, 돌아가는 길 또 있어! 거지는 막힌 골목이 없어!' },
+      ] },
+      { t: 'bg', id: 'bloodmoon', weather: 'none' },
+      { t: 'narr', text: '횃불의 바다 한가운데로 한 사람이 걸어 들어왔다. 맨손으로. 산책하듯이. 매들이 저도 모르게 길을 비켰다.' },
+      { t: 'narr', text: '횃불 수백 개의 불꽃이 그 사람 쪽으로 기울었다. 칼 쪽이 아니라. 둥근 달의 가장자리가 검붉게 물들기 시작했다.' },
+    ] },
+
+    blade: { bg: 'bloodmoon', weather: 'none', music: 'battle', next: 'gate', steps: [
+      { t: 'say', who: 'namgung', text: '왔구나, 아이야. 대청에서는 네 원이 보였다. 그런데 지금은 아무것도 안 보인다. 바람처럼. 아니…… 하늘처럼.' },
+      { t: 'say', who: 'sagara', text: '남궁 선위사. 칼을 바치시오.' },
+      { t: 'narr', text: '‘다 다오.’ ‘다 주었잖소. 셈도, 인의도, 의군도, 고운도.’ ‘그럼 저 아이를 베어라. 그러면 다시 채워 주마.’' },
+      { t: 'say', who: 'namgung', text: '하늘 흉내를 내 봐야 반쪽 오랑캐의 아이일세. 하늘이든 바람이든, 베면 갈라지네.', mood: 'laugh' },
+      { t: 'say', who: 'namgung', text: '살아 있으면 양주로 오라 했지. 셈이 무엇인지 보여 주겠다고.' },
+      { t: 'say', who: 'sobaek', text: '예. 그래서 왔습니다. 잘 보겠습니다.' },
+      { t: 'duel', foe: 'namgung2', allies: ['soso', 'cheongwan', 'sohye'] },
+      { t: 'sfx', id: 'heavy' },
+      { t: 'narr', text: '칼이 모래를 쳤다. 모래톱이 강물까지 갈라졌다. 소백은 한 걸음으로 칼날 아래를 지나, 손목에 손가락 하나를 댔다.' },
+      { t: 'say', who: 'namgung', text: '……어떻게.', mood: 'shock' },
+      { t: 'say', who: 'sobaek', text: '맹주님은 다 주셨습니다. 칼한테요. 셋도 남기지 않고. 그러니 칼만 남았지요. 칼은 앞만 봅니다.' },
+      { t: 'narr', text: '마지막 백골조가 다섯 흉터 위를 움켜쥐었다. 아무것도 딸려 오지 않았다. 하늘을 잡아당기려는 것처럼.' },
+      { t: 'narr', text: '열일곱 해 동안 손끝에 모아 둔 것이 갈 곳을 잃고, 그 자신에게로 거꾸로 흘렀다.' },
+      { t: 'say', who: 'sobaek', text: '……죽이지 않습니다. 맹주님 셈에는 늘 누군가가 죽었습니다. 저는 셈을 안 합니다.' },
+      { t: 'music', id: 'sorrow' },
+      { t: 'say', who: 'goun', text: '선생님! 종남산으로 가요! 지금! 제가 업고…….', mood: 'sad' },
+      { t: 'say', who: 'namgung', text: '고운아. ……남문은 이번에 없었다. 아무도 내보내지 않았다. 지도까지 그려서.', mood: 'sad' },
+      { t: 'say', who: 'namgung', text: '너한테 그 셈을 가르친 게 내 가장 큰 죄다. 아이야, 이 칼, 가져가라. 너는 안 먹혔지.', mood: 'soft' },
+      { t: 'say', who: 'sagara', text: '고운. 그 칼을 내게 가져오너라. 비어 있는 선위사 자리에 네가 앉아도 좋다.' },
+      { t: 'narr', text: '고운의 손이 칼로 움직였다. 머리카락 한 올만큼. 그리고 멈췄다.' },
+      { t: 'say', who: 'goun', text: '나는 그 셈에서 빠지겠소.', mood: 'angry' },
+      { t: 'narr', text: '마지막 독침 셋이 사가라의 한 자 앞에서 떨어졌다. 손바닥이 고운을 향했다. 그보다 먼저, 누군가 앞을 막아섰다.' },
+      { t: 'narr', text: '남궁벽이었다. 두 팔을 벌리고. 양양의 남문에서 피난민 앞에 서 있던 그 밤처럼.' },
+      { t: 'title', text: '南門', sub: '“남문…… 이번엔…… 열었다.”' },
+      { t: 'narr', text: '꺼진 눈이 하늘을 보았다. 입술이 소리 없이 움직였다. 아르슬란. 그것이 마지막이었다.' },
+    ] },
+
+    gate: { bg: 'bloodmoon', weather: 'none', music: 'battle', next: 'dawn', steps: [
+      { t: 'narr', text: '해시. 달이 피처럼 붉었다. 징이 세 번 울리고, 흑응원 매 삼백이 남문으로 밀려갔다.' },
+      { t: 'narr', text: '마지막 줄이 아직 수문에 닿지 못했다. 소백은 어머니의 활을 들었다. 사람 말고, 고삐와 시위와 횃불을.' },
+      { t: 'mini', game: 'archery', level: 1 },
+      { t: 'sfx', id: 'bow' },
+      { t: 'title', text: '삐이이이—', sub: '우는 화살 하나가 붉은 달을 향해 솟구쳤다' },
+      { t: 'narr', text: '땅이 울렸다. 말 천 필이 성벽을 돌아 달려왔다. 성 안으로 들어가지 않았다. 성문을 등지고, 매들을 마주 보고 섰다.' },
+      { t: 'say', who: 'temur', text: '바린은 칸의 패를 든 황금 씨족의 명을 따르오, 국사. 그게 바린의 충성이오.' },
+      { t: 'say', who: 'arana', text: '할아버지 답이 올 때까지 바린은 여기 선다! 이 패를 든 나한테 손대는 놈은 할아버지한테 손대는 거야!', mood: 'angry' },
+      { t: 'narr', text: '쪽문 앞의 제칠대는 칼을 칼집에 꽂은 채 서 있었다. 오락이 고개를 작게 끄덕였다. 차 한 잔 마실 동안.' },
+      { t: 'narr', text: '그때 금 소리가 바뀌었다. 일곱 줄을 모두 짚어, 맑고 높게. 다 나갔다는 뜻이었다.' },
+      { t: 'narr', text: '소백은 사가라 앞에 섰다. 용상반야공이 그를 덮쳤다. 발밑의 모래가 한 자나 꺼졌다. 머리카락 한 올 흐트러지지 않았다.' },
+      { t: 'say', who: 'sobaek', text: '국사님 바다가 들어와도, 이제는 넘칠 데가 없습니다. 하늘은 젖지 않으니까요.' },
+      { t: 'narr', text: '사가라가 한 걸음 물러섰다. 처음으로.' },
+      { t: 'say', who: 'sagara', text: '다 주었는데 모자라지 않구나. 내가 모르는 법이다. ……다음에는 내가 자리를 고르겠다. 셈이 맞는 자리를.' },
+      { t: 'narr', text: '붉은 가사가 배에 올라 강을 건너갔다. 검붉은 원의 가장자리에서, 흰빛이 천천히 돌아왔다.' },
+      { t: 'music', id: 'lamp' },
+      { t: 'say', who: 'jodaebung', text: '맹주. 그 죽으로 살았던 건 사실이오. 당신을 미워하는 것도, 눈을 감겨 주는 것도 내 몫이오.', mood: 'sad' },
+      { t: 'say', who: 'temur', text: '……쐈다. 하늘로. 하늘이 정했나 보다.', mood: 'laugh' },
+      { t: 'say', who: 'soso', text: '다 나갔어! 이천삼백이랑 이웃들이랑! 한 명도 안 남았어! 칭찬해!', mood: 'laugh' },
+      { t: 'choice', prompt: '달이 다 돌아왔다. 진흙투성이 얼굴들이 모래톱에 모였다.', options: [
+        { text: '“……잘했어, 방주님.”', heart: 'in', bond: { soso: 2 }, steps: [
+          { t: 'say', who: 'soso', text: '아직 방주 아니라니까!', mood: 'shock' },
+        ] },
+        { text: '“금 소리, 들었습니다.”', heart: 'ji', bond: { cheongwan: 2 }, steps: [
+          { t: 'narr', text: '육청완은 아무 말 없이, 숨처럼 웃었다. 셈이 안 되는 밤이었다.' },
+        ] },
+        { text: '“아이샤, 진흙이 잘 어울립니다.”', heart: 'yong', bond: { aisha: 2 }, steps: [
+          { t: 'say', who: 'aisha', text: '……바보. 세 번째, 아직 안 썼네. 다행이다.', mood: 'soft' },
+        ] },
+      ] },
+      { t: 'narr', text: '이십사교명월야. 스물넷 다리에, 달 밝은 밤이었다.' },
+    ] },
+
+    dawn: { bg: 'reeds', weather: 'none', music: 'sorrow', next: 'swords', steps: [
+      { t: 'narr', text: '이튿날 아침, 고운은 장강 가 버드나무 아래 스승을 묻었다. 삽 대신 손으로. 비석 대신 南 자 칼집의 검을 꽂았다.' },
+      { t: 'say', who: 'goun', text: '……양양 객잔에서 찻값을 남기고 왔지. 잔돈은 점소이에게 주라고. 그 쪽지 때문에 다 들통났어.' },
+      { t: 'item', id: 'coins' },
+      { t: 'say', who: 'goun', text: '……잔돈이다. 넉넉하지 않아서 미안하군.', mood: 'soft' },
+      { t: 'say', who: 'sobaek', text: '충분합니다. 어디로 가실 겁니까?' },
+      { t: 'say', who: 'goun', text: '양양. 우리 집 대장간 자리에서 망치를 들어 볼까 한다. 호미랑 솥이랑. 사람 먹이는 쇠.' },
+      { t: 'if', flag: 'c7_gounFamily', then: [
+        { t: 'say', who: 'goun', text: '어머니와 동생 무덤도 거기 만들려고. 물어봐 준 사람이 있었으니까.', mood: 'soft' },
+      ], else: [
+        { t: 'say', who: 'goun', text: '어머니와 동생 무덤도 거기 만들려고. 열일곱 해나 늦었지만.', mood: 'sad' },
+      ] },
+      { t: 'say', who: 'goun', text: '등불 집 주인한테 사죄할 일도 있다. 그 집을 투서한 게 나니까.' },
+      { t: 'say', who: 'sobaek', text: '방 대낭은 국자로 때리실 겁니다. 그리고 국수를 주실 겁니다. 외상으로.', mood: 'laugh' },
+      { t: 'narr', text: '부채도 비수도 없이, 빈손으로 그는 강을 거슬러 걸어갔다. 소백의 손바닥에 동전 아홉 닢이 남았다.' },
+      { t: 'say', who: 'orak', text: '목숨 하나 값은 아직 남았다. 화산에서 보자, 활 쏘는 아이야. 어느 편에 설지는 나도 모르겠다.' },
+    ] },
+
+    swords: { bg: 'bridge', weather: 'none', music: 'lamp', next: 'end', steps: [
+      { t: 'narr', text: '이틀 뒤 밤, 이십사교 난간 위에 의천검과 도룡도가 나란히 놓였다. 열일곱 해 만이었다.' },
+      { t: 'say', who: 'gwakyang', text: '맞부딪치면 병법과 무공의 경전이 나온다. 누군가 다시 깃발을 들겠지. 제대로 된 깃발일지도 모른다. 네가 정해라.' },
+      { t: 'choice', prompt: '다리 아래로 뱃사공의 노래가 지나간다. 사람들이 돌아온 성이었다.', options: [
+        { text: '“깃발 아래서 또 누군가 셈을 하겠지요.”', heart: 'ji', steps: [
+          { t: 'say', who: 'sobaek', text: '그 셈에 또 누군가의 아버지가 들어갈 겁니다.' },
+        ] },
+        { text: '“저 노래가 끊기지 않으면 좋겠습니다.”', heart: 'in', steps: [
+          { t: 'say', who: 'sobaek', text: '양주 같은 성이 또 지도 위에 그려지는 걸, 보고 싶지 않습니다.' },
+        ] },
+        { text: '“이 칼 없이도 양주는 살았습니다.”', heart: 'yong', steps: [
+          { t: 'say', who: 'gwakyang', text: '……그렇구나. 칼을 들고 지킨 사람은, 하나도 없었구나.', mood: 'soft' },
+        ] },
+      ] },
+      { t: 'say', who: 'sobaek', text: '열지 않겠습니다. 지금은요. 언젠가 깃발이 아니라 사람을 위해 열 때가 오면, 셈하지 않는 사람이 정하면 좋겠습니다.' },
+      { t: 'say', who: 'gwakyang', text: '……너는 이 칼에도 셋을 남기는구나.', mood: 'soft' },
+      { t: 'narr', text: '의천검은 아미의 구름 위로. 도룡도는 소백이 홀로 등에 졌다. 어디에 숨길지 아무에게도 말하지 않았다.' },
+      { t: 'say', who: 'cheongwan', text: '셈 안 할게요. 사흘.', mood: 'soft' },
+      { t: 'narr', text: '사흘 뒤, 그는 신발에 진흙을 묻히고 돌아왔다. 등에는 아무것도 없었다.' },
+      { t: 'say', who: 'soso', text: '어디 갔었어! 칼은!', mood: 'angry' },
+      { t: 'say', who: 'sobaek', text: '산책. ……국수 먹을래?', mood: 'laugh' },
+      { t: 'bg', id: 'yangzhou', weather: 'none' },
+      { t: 'narr', text: '그날부터 거지 아이들이 막대로 바닥을 치며 노래를 불렀다. 누가 지었는지 아무도 몰랐다.' },
+      { t: 'title', text: '武林至尊 寶刀屠龍', sub: '무림의 지존은 용을 베는 보도라. 의천이 나오지 않으면, 누가 그 칼끝과 다투리' },
+      { t: 'narr', text: '그 저녁, 검은 매가 전서를 물고 내려앉았다. 붉은 법륜 인장.' },
+      { t: 'say', who: 'sagara', name: '사가라의 전서', text: '동짓날, 화산에서 논검을 연다. 이기는 자가 천하제일. 도룡도는 천하제일의 것. 숨긴 자는 반드시 나오라.' },
+      { t: 'say', who: 'soso', text: '그럼 너 지면, 그 칼 파내서 갖다 바쳐야 되는 거야?', mood: 'shock' },
+      { t: 'narr', text: '대도에서 그의 가슴을 부순 손바닥이, 이번에는 화산 꼭대기에서 그를 기다리고 있었다.' },
+    ] },
+  },
+};
