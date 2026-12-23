@@ -7,7 +7,7 @@ export const FOES = {
   jinsam: {
     name: '진삼', title: '뒷마당의 외팔 영감', who: 'jinsam',
     hint: '번쩍이면 비키고, 틈이 열리면 쳐라. 그뿐이다.',
-    goal: 'beat', spar: true, hp: 62,
+    goal: 'beat', spar: true, hp: 56,
     bg: 'innhill', weather: 'snow', music: 'battle', arts: [], ally: null,
     intro: '지팡이가 눈을 털고 일어섰다.', win: '지팡이가 눈밭에 꽂혔다. 영감의 입꼬리가 조금 올라갔다.', lose: '엉덩이가 눈에 푹 박혔다.',
     teach: ['dodge', 'strike'],

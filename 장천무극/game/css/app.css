@@ -154,3 +154,6 @@ dd{margin:0;color:var(--lamp);font-size:20px}
 @keyframes press{from{opacity:0;transform:scale(1.6)}}
 .calm *{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}
 @media (max-height:640px){.verse{display:none}}
+
+.credit{margin-top:18px;font-size:13px;line-height:1.6;color:var(--mist)}
+.credit a{color:var(--moon)}

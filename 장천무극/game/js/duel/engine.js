@@ -2,9 +2,9 @@
 // createDuel(cfg) → state,  step(state, dtMs, input) → {state, events}
 // input: {strike:누름, guard:누름, dodge:방금 탭, ally:방금 탭}
 import { foeFor } from './foes.js';
-import { DIFFICULTY, ME, GI_MAX, RESERVE, ALLIES } from './rules.js';
+import { DIFFICULTY, ME, GI_MAX, RESERVE, GRIP, ALLIES } from './rules.js';
 import { stepMe } from './me.js';
-import { stepFoe, foeHurt, openFoe, interruptFoe } from './foe.js';
+import { stepFoe, foeHurt, openFoe, interruptFoe, untilLight } from './foe.js';
 
 const SUBSTEP = 0.01;
 const TIRE_AFTER = 90; // 너무 길어지면 상대가 점점 지친다
@@ -21,7 +21,7 @@ export function createDuel({ foe, arts, ally = null, difficulty = 'normal', bond
     arts: known,
     ally: ALLIES[ally] ? { id: ally, used: false, bond: Math.max(0, Math.min(10, bond)) } : null,
     slow: 0, reveal: 0, layer: 0, timeLeft: def.time ?? 0,
-    me: { hp: ME.hp, gi: GI_MAX, state: 'idle', st: 0, charge: 0, ward: 0, ring: null, sky: 0, evaded: false, buffer: 0, received: 0, armed: true },
+    me: { hp: ME.hp, gi: GI_MAX, state: 'idle', st: 0, charge: 0, ward: 0, ring: null, sky: 0, evaded: false, buffer: 0, queued: false, taps: 0, received: 0, armed: true },
     foe: { hp, maxHp: hp, state: 'idle', st: 0, wait: 1.2, clock: 0, move: null, next: null, done: 0, marked: 0, faked: false, dodged: 0, phase: 0, pulls: 0 },
     stats: { perfect: 0, reserve: 0, hitsTaken: 0, time: 0, received: 0, regrets: 0 },
   };
@@ -121,3 +121,16 @@ export const tiredness = (s) => 1 + Math.max(0, s.t - TIRE_AFTER) / 15;
 // 화면·봇이 쓰는 읽기 도우미
 export const remaining = (s) => s.me.gi - s.me.charge;
 export const guardArt = (s) => ['sky', 'circle', 'flow'].find((a) => s.arts.includes(a)) ?? null;
+/** 지금 무엇을 누를 때인가. → {act:'dodge'|'guard'|'strike'|'let:strike'|'let:guard'|null, wait: 다음 빛까지 초} */
+export function cueOf(s) {
+  const diff = DIFFICULTY[s.difficulty] ?? DIFFICULTY.normal;
+  const { me, foe } = s;
+  const wait = untilLight({ s, diff });
+  const left = me.gi - me.charge;
+  if (me.ring) return { act: Math.abs(1 - me.ring.p) <= diff.ring ? 'let:guard' : null, wait };
+  const busy = me.state === 'guard' || (me.state === 'dodge' && !me.evaded);
+  if (wait <= 0 && !busy) return { act: foe.move.ocean && guardArt(s) ? 'guard' : 'dodge', wait };
+  if (me.state === 'charge' && left <= GRIP && left >= RESERVE) return { act: 'let:strike', wait };
+  const isChance = foe.state === 'open' || foe.state === 'empty';
+  return { act: isChance && me.state === 'idle' && me.gi > GRIP + 1 ? 'strike' : null, wait };
+}

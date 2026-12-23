@@ -10,10 +10,10 @@ const PORT = Number(process.argv[2] ?? 8080);
 const HOST = process.argv[3] ?? '127.0.0.1';
 const LOCAL = HOST === '127.0.0.1';
 // 점으로 시작하는 이름은 내주지 않는다. 작업 문서(docs)는 이 컴퓨터에서만 보인다.
-const SERVED = LOCAL ? /^(index\.html|(css|js|docs)(\/[\w-][\w.-]*)+)$/ : /^(index\.html|(css|js)(\/[\w-][\w.-]*)+)$/;
+const SERVED = LOCAL ? /^(index\.html|(css|js|audio|docs)(\/[\w-][\w.-]*)+)$/ : /^(index\.html|(css|js|audio)(\/[\w-][\w.-]*)+)$/;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg',
 };
 
 createServer(async (req, res) => {

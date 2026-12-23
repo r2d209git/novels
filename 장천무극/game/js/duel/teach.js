@@ -1,16 +1,16 @@
 // 처음 만나는 조작을 그 자리에서 가르친다: 세상이 멈추고 한 줄, 그리고 눌러야 다시 흐른다.
-const SOON = 0.15;
+const SOON = 0.36; // 금빛이 켜진 뒤, 눌러도 늦지 않은 때
 const untilHit = (s) => (s.foe.state === 'windup' ? s.foe.move.hits[s.foe.done] - s.foe.st : Infinity);
 const coming = (s, within, test = () => true) => untilHit(s) <= within && test(s.foe.move) && ['idle', 'charge', 'guard'].includes(s.me.state);
 const saw = (events, type) => events.some((e) => e.type === type);
 
 // need: 눌러야 할 단추 / 'let:단추'는 떼야 할 단추 / null은 아무 곳이나
 const LESSONS = {
-  dodge:   { need: 'dodge', text: '빛이 번쩍이면 온다. 지금, 비키기!', when: (s) => coming(s, SOON) },
+  dodge:   { need: 'dodge', text: '고리가 좁혀 오다 금빛이 되면, 비키기! 금빛일 때 누르면 늦지 않는다.', when: (s) => coming(s, SOON) },
   strike:  { need: 'strike', text: '틈이 열렸다. 치기를 누르고 있다가 떼라. 누르는 만큼 기를 낸다.', when: (s) => s.foe.state === 'open' && s.me.state === 'idle' && s.me.gi > 5 },
   regret:  { need: null, text: '기를 다 쏟으면 몸이 빈다. 숨이 돌아올 때까지 아무것도 할 수 없다.', when: (s, ev) => saw(ev, 'regret') },
-  dart:    { need: 'dodge', text: '잇달아 온다. 번쩍일 때마다 한 번씩 비켜라.', when: (s) => coming(s, SOON, (m) => m.type === 'dart') },
-  feint:   { need: null, text: '속임이다. 진짜는 반드시 번쩍인다. 몸짓이 아니라 빛에 비켜라.', when: (s, ev) => saw(ev, 'feint') },
+  dart:    { need: 'dodge', text: '잇달아 온다. 고리가 금빛이 될 때마다 비켜라.', when: (s) => coming(s, SOON, (m) => m.type === 'dart') },
+  feint:   { need: null, text: '속임이다. 몸짓은 보지 말고 고리를 보아라. 금빛이 진짜다.', when: (s, ev) => saw(ev, 'feint') },
   hold:    { need: 'strike', text: '치기를 누르고 있어라. 달빛 일곱이 손바닥에 모인다.', when: (s) => s.t > 0.2 && s.foe.state === 'idle' && s.me.state === 'idle' && s.me.gi > 9 },
   reserve: { need: 'let:strike', text: '금빛 셋만 남았다. 지금 손을 떼라. 일곱을 내고 셋을 남긴다.', when: (s) => s.me.state === 'charge' && s.me.gi - s.me.charge < 3.75 && s.me.gi - s.me.charge >= 3 },
   flow:    { need: 'guard', text: '장력이다. 흘리기를 눌러 받아라. 힘은 발바닥을 지나 땅으로 간다.', when: (s) => coming(s, 0.25, (m) => m.type === 'palm') },

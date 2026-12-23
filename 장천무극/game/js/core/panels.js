@@ -1,3 +1,4 @@
+import { CREDIT, TRACKS } from '../art/audio-music.js';
 import { h, openPanel } from './dom.js';
 import { CHARACTERS, PARTING } from '../data/characters.js';
 import { ITEMS } from '../data/items.js';
@@ -50,6 +51,7 @@ export function settingsPanel(app, note = '') {
     choiceRow('싸움', [['easy', '순하게'], ['normal', '보통'], ['hard', '매섭게']], s.difficulty, (difficulty) => change({ difficulty })),
     choiceRow('흔들림과 번쩍임', [[false, '그대로'], [true, '줄이기']], s.calm, (calm) => change({ calm })),
     note ? h('p', { class: 'hint' }, note) : null,
+    h('p', { class: 'credit' }, '음악 ', h('a', { href: CREDIT.site, target: '_blank', rel: 'noopener' }, CREDIT.by), ' (', h('a', { href: CREDIT.licenseUrl, target: '_blank', rel: 'noopener' }, CREDIT.license), '), 길이를 다듬어 씀', h('br'), Object.values(TRACKS).join(' · ')),
     closeButton(close)));
 }
 

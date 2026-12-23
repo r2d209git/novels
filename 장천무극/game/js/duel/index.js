@@ -1,7 +1,7 @@
 // 결투 화면. 엔진·무대·조작·가르침을 한 고리로 돌린다.
 import { FOES } from './foes.js';
 import { ALLIES } from './rules.js';
-import { createDuel, step } from './engine.js';
+import { createDuel, cueOf, step } from './engine.js';
 import { createStage } from './stage.js';
 import { createHud } from './hud.js';
 import { createPad } from './pad.js';
@@ -67,6 +67,7 @@ export function startDuel(host, opts) {
       state = r.state; events = r.events;
       for (const e of events) { stage.react(e, state); sound(e); narrate(e); }
       hud.sync(state, dt); pad.sync(state);
+      if (difficulty !== 'hard') pad.cue(state.over ? null : cueOf(state).act);
       stage.draw(state, dt, false);
       const lesson = teacher.look(state, events);
       if (lesson) beginLesson(lesson);

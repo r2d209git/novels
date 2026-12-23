@@ -1,6 +1,6 @@
 // 소백의 몸: 치기·비키기·받기
 import { ME, GI_MAX, RESERVE, GRIP, FOE_TAKES } from './rules.js';
-import { foeHurt, openFoe, interruptFoe } from './foe.js';
+import { foeHurt, openFoe, interruptFoe, untilLight } from './foe.js';
 import { finish } from './engine.js';
 
 const FREE = ['idle', 'charge', 'guard'];
@@ -9,11 +9,13 @@ const enter = (me, state) => { me.state = state; me.st = 0; };
 
 export function stepMe(cx, dt, input) {
   const { me } = cx.s;
-  me.st += dt;
+  me.st += me.state === 'dodge' && cx.s.slow > 0 ? dt * 0.5 : dt; // 상대가 느려지면 비킨 발도 함께 오래 떠 있다
   me.ward = Math.max(0, me.ward - dt);
   me.buffer = input.dodge ? ME.buffer : Math.max(0, me.buffer - dt);
   settle(cx);
-  if (me.buffer > 0 && FREE.includes(me.state)) return startDodge(cx);
+  waitForLight(cx, input.dodge);
+  if (me.buffer > 0 && isFree(cx)) return startDodge(cx);
+  if (landed(cx) && cx.s.foe.state !== 'windup' && (input.strike || input.guard)) enter(me, 'idle');
   if (input.guard && canGuard(cx) && (me.state === 'idle' || me.state === 'charge')) startGuard(cx);
   if (me.state === 'guard') return holdGuard(cx, dt, input.guard);
   if (me.state === 'idle' && input.strike) startCharge(cx);
@@ -21,10 +23,28 @@ export function stepMe(cx, dt, input) {
   if (me.state !== 'regret') me.gi = clampGi(me.gi + ME.regen * dt);
 }
 
+// 비켜 낸 발은 이미 제 몫을 했으니 곧바로 다음 몸짓으로 이을 수 있다
+const landed = (cx) => cx.s.me.state === 'dodge' && cx.s.me.evaded;
+const isFree = (cx) => FREE.includes(cx.s.me.state) || landed(cx);
+
+// 빛보다 조금 이른 발은 헛걸음으로 치지 않고, 빛이 켜질 때까지 쥐고 있다가 내보낸다
+function waitForLight(cx, tapped) {
+  const { me } = cx.s;
+  const wait = untilLight(cx);
+  if (tapped && wait > 0 && wait < Infinity) {
+    me.taps += 1;
+    if (me.taps >= ME.hasty) me.queued = false;
+    else if (wait <= cx.diff.early) { me.queued = true; me.buffer = 0; }
+  }
+  if (!me.queued) return;
+  if (wait === Infinity) me.queued = false;
+  else if (wait <= 0) { me.queued = false; me.buffer = ME.buffer; }
+}
+
 function settle(cx) {
   const { me } = cx.s;
   if (me.state === 'dodge') {
-    const end = Math.max(ME.dodgeTime, ME.dodgeSafe * cx.diff.safe) + (me.evaded ? 0 : ME.whiffTime);
+    const end = Math.max(ME.dodgeTime, cx.diff.safe) + (me.evaded ? 0 : cx.diff.whiff);
     if (me.st >= end) enter(me, 'idle');
     return;
   }
@@ -55,9 +75,11 @@ function charge(cx, dt, held) {
   if (!held) return release(cx);
   const before = me.gi - me.charge;
   // 셋이 가까우면 몸이 먼저 안다: 기가 천천히 나간다
-  const gripped = cx.has('hangryong') && before <= GRIP && before > RESERVE;
+  const gripped = before <= GRIP && before > RESERVE;
   const rate = gripped ? 1 / cx.diff.grip : ME.chargeRate;
-  me.charge = Math.min(me.gi, me.charge + rate * dt);
+  // 순하게: 셋에서 저절로 멎는다. 사부가 손목을 잡아 준다
+  const most = cx.diff.keep ? Math.max(ME.minCharge, me.gi - RESERVE) : me.gi;
+  me.charge = Math.min(most, me.charge + rate * dt);
   const after = me.gi - me.charge;
   if (before > GRIP && after <= GRIP) cx.emit('grip');
   if (before >= RESERVE && after < RESERVE) cx.emit('below');
@@ -164,19 +186,20 @@ export function takeHit(cx, move, last) {
   wound(cx, move, me.state === 'dodge' && move.ocean ? 0.75 : 1);
 }
 
-// 발이 땅을 떠나 있는 시간. 쉬움에서는 서두른 발도 봐준다
-const safeTime = (cx, move) => (move.type === 'sweep' && !move.blade ? ME.sweepSafe : ME.dodgeSafe) * cx.diff.safe;
+// 발이 땅을 떠나 있는 시간
+const safeTime = (cx, move) => (move.type === 'sweep' && !move.blade ? cx.diff.sweepSafe : cx.diff.safe);
 
 function evade(cx, move, last) {
   const { s } = cx;
   const { me } = s;
   me.evaded = true;
+  me.taps = 0;
   const perfect = me.st <= cx.diff.perfect;
   if (perfect) s.stats.perfect += 1;
   me.gi = clampGi(me.gi + (perfect ? 1 : 0.3));
   s.foe.dodged += perfect ? 1 : 0.5;
   cx.emit('evade', { perfect, move: move.type });
-  if (last && s.foe.dodged >= move.hits.length * 0.75) openFoe(cx, move.allIn ? 2.4 : 1.35, 'dodge');
+  if (last && s.foe.dodged >= move.hits.length * cx.diff.opens) openFoe(cx, move.allIn ? 2.4 : 1.35, 'dodge');
 }
 
 function wardOff(cx, move) {

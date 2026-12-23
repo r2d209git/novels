@@ -1,6 +1,6 @@
 // 사람 흉내. 눈으로 본 것(이벤트)에 늦게, 틀리기도 하며 반응한다. 시험과 '본보기'에 쓴다.
 import { guardArt } from './engine.js';
-import { RESERVE } from './rules.js';
+import { DIFFICULTY, RESERVE } from './rules.js';
 
 export const BOTS = {
   novice:  { react: 0.36, jitter: 0.10, miss: 0.24, slip: 0.22, bite: 0.35, greed: 0.22, patience: 6.0 },
@@ -38,7 +38,7 @@ export function createBot(level = 'average', rand = Math.random) {
     const left = s.me.gi - s.me.charge;
     if (strike) {
       if (s.me.state !== 'charge' && s.me.state !== 'idle') { strike = false; return; }
-      if (left <= target) strike = false;
+      if (left <= Math.max(target, DIFFICULTY[s.difficulty].keep ? RESERVE + 0.02 : 0)) strike = false;
       return;
     }
     if (guard || s.me.state !== 'idle' || plan.length) return;

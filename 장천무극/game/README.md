@@ -11,7 +11,7 @@ node tools/serve.mjs 8080 0.0.0.0   # 같은 공유기의 휴대전화에서 htt
 
 바로 하기: <https://r2d209git.github.io/novels/%EC%9E%A5%EC%B2%9C%EB%AC%B4%EA%B7%B9/game/>
 
-정적 파일이라 `index.html`, `css/`, `js/`를 아무 정적 호스팅에 올려도 된다. (`file://`로 직접 여는 것은 브라우저가 모듈을 막아 안 된다.)
+정적 파일이라 `index.html`, `css/`, `js/`, `audio/`를 아무 정적 호스팅에 올려도 된다. (`file://`로 직접 여는 것은 브라우저가 모듈을 막아 안 된다.)
 
 ## 조작
 
@@ -30,3 +30,9 @@ node tools/serve.mjs 8080 0.0.0.0   # 같은 공유기의 휴대전화에서 htt
 
 - `js/data/` 각본과 인물·무공·소지품. 대사를 고치려면 `ch01.js`~`ch10.js`만 고치면 된다.
 - `js/core/` 상태, 저장, 각본 재생기, 화면 · `js/duel/` 결투 · `js/mini/` 놀이 · `js/art/` 그림과 소리
+
+## 음악
+
+음악은 Kevin MacLeod ([incompetech.com](https://incompetech.com))의 곡이며 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)으로 쓴다. 길이와 크기를 다듬었다(`audio/`).
+
+"Senbazuru", "Ishikari Lore", "Mountain Emperor", "Eastminster", "Nu Flute", "Finding Movement", "Shenyang", "Ripples", "Big Mojo"

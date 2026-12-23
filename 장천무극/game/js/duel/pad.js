@@ -97,6 +97,14 @@ export function createPad(state) {
       const empty = s.me.state === 'regret';
       if (el.classList.contains('is-empty') !== empty) el.classList.toggle('is-empty', empty);
     },
+    // 지금 누를 단추를 밝힌다. 떼야 할 때는 '떼기'
+    cue(act) {
+      const name = act?.replace('let:', '') ?? null;
+      Object.entries(buttons).forEach(([n, b]) => {
+        const text = n === name ? (act.startsWith('let:') ? '떼기' : '지금') : '';
+        if ((b.dataset.cue ?? '') !== text) b.dataset.cue = text;
+      });
+    },
     spotlight(name) {
       el.classList.toggle('is-lesson', Boolean(name));
       Object.entries(buttons).forEach(([n, b]) => b.classList.toggle('is-lit', n === name));

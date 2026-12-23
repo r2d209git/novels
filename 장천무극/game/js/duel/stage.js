@@ -1,6 +1,7 @@
 // 투명한 무대: 땅 그림자, 두 사람, 기의 원, 신호의 빛. 배경은 코어가 깐다.
 import { drawFighter } from '../art/fighters.js';
 import { GI_MAX, RESERVE, GRIP, DIFFICULTY } from './rules.js';
+import { cueOf } from './engine.js';
 import { createFx } from './fx.js';
 
 const TAU = Math.PI * 2;
@@ -11,13 +12,14 @@ const WIND = { thrust: 'windup_thrust', sweep: 'windup_sweep', palm: 'windup_pal
 const BLADE = { jinsam: 66, sohye: 78, namgungblade: 106, namgung: 82, hajokdo: 82, singjo: 82, sagara: 36, orak: 35, assassin: 35 };
 const REAR = { windup_sweep: (n) => 14 + n, windup_palm: (n) => 44 + n * 0.62, windup_dart: (n, who) => (who === 'sohye' ? 46 + n * 0.7 : 72), hurt: (n) => 50 + n * 0.6, down: () => 104 };
 const EDGE = 8;
+const APPROACH = 0.75; // 고리가 좁혀 오는 시간(초)
 
 export function createStage(canvas, def, { reducedMotion, difficulty }) {
   const c = canvas.getContext('2d');
   const css = getComputedStyle(canvas);
   const fonts = { brush: css.getPropertyValue('--brush').trim() || 'serif' };
   const fx = createFx({ reducedMotion, fonts });
-  const guide = { easy: 0.8, normal: 0.5, hard: 0 }[difficulty] ?? 0.5;
+  const guided = difficulty !== 'hard';
   let w = 0, h = 0, L = null, t = 0;
   const pose = { me: { id: 'ready', at: 0, dx: 0 }, foe: { id: 'idle', at: 0, dx: 0 } };
   let foeStrikeUntil = -1, foeHurtUntil = -1, glint = null, entering = 0, ending = null, dim = 0;
@@ -184,7 +186,21 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2, q = i % 2 ? r * 0.13 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
     c.closePath(); c.fill();
     c.fillStyle = INK.paper; c.beginPath(); c.arc(x, y, r * 0.16, 0, TAU); c.fill();
-    if (guide) { c.globalAlpha = guide; c.strokeStyle = color; c.lineWidth = 2; c.beginPath(); c.arc(x, y, (10 + 44 * Math.max(0, 1 - k)) * L.scale, 0, TAU); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+
+  // 때의 고리: 밖에서 좁혀 와 금테에 닿는 순간부터 닿기 전까지가 누를 때다
+  function timing(s) {
+    if (!guided || ending) return;
+    const { act, wait } = cueOf(s);
+    const now = act === 'dodge' || act === 'guard';
+    if (!now && (wait === Infinity || wait <= 0 || wait > APPROACH)) return;
+    const { x, y } = mePos(), S = L.scale, R = 98 * S;
+    const color = act === 'guard' || (s.foe.move.ocean && s.arts.includes('flow')) ? INK.jade : INK.lamp;
+    const ring = (r, width, alpha, ink) => { c.globalAlpha = alpha; c.strokeStyle = ink; c.lineWidth = width; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); };
+    ring(R, 7 * S, 0.45, INK.night);
+    ring(R, now ? 8 * S : 2.5 * S, now ? 1 : 0.6, color);
+    if (!now) ring(R + 95 * S * (wait / APPROACH), 4 * S, 0.35 + 0.6 * (1 - wait / APPROACH), INK.paper);
     c.globalAlpha = 1;
   }
 
@@ -240,10 +256,10 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
     fighter(pose.foe, def.who, L.foe + pose.foe.dx + leaving * 70, -1, 1 - leaving, fall * fall * 260);
     fighter(pose.me, 'sobaek', L.me + pose.me.dx, 1, 1);
     if (!ending) giRing(s);
-    guardLight(s); signal(s); hint(s); fx.draw(c, w, h);
+    guardLight(s); timing(s); signal(s); hint(s); fx.draw(c, w, h);
     c.restore();
     dim += ((ending?.scripted ? 0.72 : frozen ? 0.34 : 0) - dim) * Math.min(1, dt * 7);
-    if (dim > 0.01) { c.globalAlpha = dim; c.fillStyle = INK.night; c.fillRect(0, 0, w, h); c.globalAlpha = 1; if (frozen) { giRing(s); guardLight(s); signal(s); } }
+    if (dim > 0.01) { c.globalAlpha = dim; c.fillStyle = INK.night; c.fillRect(0, 0, w, h); c.globalAlpha = 1; if (frozen) { giRing(s); guardLight(s); timing(s); signal(s); } }
   }
   return { resize, react, draw, pace: fx.pace };
 }

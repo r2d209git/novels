@@ -29,6 +29,8 @@
 .duel-strike b{font-size:27px}
 .duel-dodge,.duel-guard,.duel-strike{grid-row:1}
 .duel-btn.is-held{scale:.93;background:color-mix(in srgb,var(--gold) 34%,var(--deep));border-color:var(--lamp)}
+.duel-btn[data-cue]:not([data-cue=""]){border-color:var(--lamp);background:color-mix(in srgb,var(--lamp) 30%,var(--deep));box-shadow:0 0 0 5px color-mix(in srgb,var(--lamp) 34%,transparent),0 0 26px color-mix(in srgb,var(--lamp) 55%,transparent)}
+.duel-btn[data-cue]:not([data-cue=""])::after{content:attr(data-cue);position:absolute;bottom:100%;margin-bottom:8px;font:400 22px/1 var(--brush);color:var(--lamp);text-shadow:0 0 8px var(--night),0 1px 3px var(--night)}
 .duel-ally{position:absolute;top:0;right:max(14px,calc(50% - 235px));width:auto;max-width:none;aspect-ratio:auto;min-height:44px;padding:4px 16px;display:flex;align-items:center;gap:8px;border-radius:0;border:0;border-bottom:1.5px solid var(--lamp);background:color-mix(in srgb,var(--night) 60%,transparent);color:var(--lamp)}
 .duel-ally b{font-size:17px}
 .duel-ally:disabled{opacity:.35;text-decoration:line-through}

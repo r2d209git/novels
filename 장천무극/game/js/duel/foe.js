@@ -74,6 +74,7 @@ function startMove(cx) {
   Object.assign(foe, { done: 0, marked: 0, faked: false, dodged: 0 });
   if (foe.move.type === 'pull') foe.pulls += 1;
   s.me.received = 0;
+  s.me.taps = 0;
   enter(foe, 'windup');
   if (def.goal === 'layers') cx.emit('layer', { layer: s.layer + 1 });
   cx.emit('windup', { id, move: foe.move.type, label: foe.move.label, time: foe.move.hits[0] });
@@ -86,7 +87,15 @@ function buildMove(cx, id) {
   return { ...m, id, hits: m.hits.map((h) => h * rate), fake: m.fake ? m.fake * rate : null, recover: m.recover * rate, power: m.power * grow };
 }
 
-export const glintLead = (cx) => cx.diff.lead + (cx.has('read') ? 0.04 : 0);
+export const glintLead = (cx) => cx.diff.lead;
+
+// 다음 진짜 빛까지 남은 시간. 이미 켜졌으면 0 이하, 올 것이 없으면 Infinity
+export function untilLight(cx) {
+  const { foe } = cx.s;
+  if (foe.state !== 'windup') return Infinity;
+  const next = foe.move.hits.findIndex((_, i) => i >= foe.done && !foe.move.hollow?.includes(i));
+  return next < 0 ? Infinity : foe.move.hits[next] - glintLead(cx) - foe.st;
+}
 
 function swing(cx) {
   const { s } = cx;

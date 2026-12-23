@@ -1,12 +1,10 @@
-// 소리의 문(계약서 7절). 어떤 경우에도 예외를 던지지 않는다. 타이머는 곡이 흐를 때 하나뿐이다.
+// 소리의 문(계약서 7절). 어떤 경우에도 예외를 던지지 않는다. 타이머는 쓰지 않는다.
 import { createKit } from './audio-kit.js';
-import { MUSIC_IDS, createSong, isSong, playBar } from './audio-music.js';
+import { MUSIC_IDS, createLibrary, isSong } from './audio-music.js';
 import { SFX_IDS, playSfx } from './audio-sfx.js';
 
 export { MUSIC_IDS, SFX_IDS };
 
-const TICK_MS = 250;
-const LOOK_AHEAD = 0.9;
 const FADE_IN = 1.1;
 const FADE_OUT = 1.6;
 const SAME_SFX_GAP = 0.04;
@@ -28,9 +26,9 @@ function rampTo(ctx, param, value, seconds) {
 export function createAudio({ Context = globalThis.AudioContext ?? globalThis.webkitAudioContext } = {}) {
   let ctx = null;
   let kit = null;
-  let deck = null; // 지금 흐르는 곡 {id, gain, song, nextAt}
+  let library = null;
+  let deck = null; // 지금 흐르는 곡 {id, gain, source}
   let wanted = 'none';
-  let timer = 0;
   let isHeld = false;
   let isDead = !Context;
   let level = { music: 0.6, sfx: 0.8 };
@@ -46,49 +44,37 @@ export function createAudio({ Context = globalThis.AudioContext ?? globalThis.we
     rampTo(ctx, kit.gate.gain, level.music + level.sfx > 0 ? 1 : 0, seconds); // 둘 다 0이면 남은 울림까지 끊는다
   }
 
-  function stopTimer() {
-    clearInterval(timer);
-    timer = 0;
-  }
-  function tick() {
-    if (!deck) { stopTimer(); return; }
-    const now = ctx.currentTime;
-    if (deck.nextAt < now) deck.nextAt = now + 0.05;
-    while (deck.nextAt < now + LOOK_AHEAD) {
-      if (level.music > 0) playBar(kit, deck.gain, deck.nextAt, deck.song);
-      deck.nextAt += deck.song.seconds;
-    }
-  }
-  function startTimer() {
-    if (timer || !deck || isHeld) return;
-    const safeTick = safely(tick);
-    safeTick();
-    timer = setInterval(safeTick, TICK_MS);
+  function fadeOut({ gain, source }) {
+    rampTo(ctx, gain.gain, 0, FADE_OUT);
+    if (!source) { gain.disconnect(); return; }
+    source.onended = () => gain.disconnect();
+    source.stop(ctx.currentTime + FADE_OUT + 0.05);
   }
 
-  /** 사라지는 곡은 소리 없는 표지가 끝날 때 떼어 낸다(타이머를 쓰지 않는다). */
-  function fadeOut(old) {
-    rampTo(ctx, old.gain.gain, 0, FADE_OUT);
-    const marker = ctx.createConstantSource();
-    marker.offset.value = 0;
-    marker.connect(old.gain);
-    marker.onended = () => old.gain.disconnect();
-    marker.start();
-    marker.stop(ctx.currentTime + FADE_OUT + 0.05);
+  function begin(mine, buffer) {
+    if (deck !== mine) return; // 받는 사이에 다른 곡으로 넘어갔다
+    const now = ctx.currentTime;
+    mine.source = ctx.createBufferSource();
+    mine.source.buffer = buffer;
+    mine.source.loop = true;
+    mine.source.connect(mine.gain);
+    mine.gain.gain.setValueAtTime(0, now);
+    mine.gain.gain.linearRampToValueAtTime(1, now + FADE_IN);
+    mine.source.start(now);
   }
 
   function syncMusic() {
-    if (!kit || (deck?.id ?? 'none') === wanted) return;
+    if (!kit) return;
+    const target = level.music > 0 ? wanted : 'none'; // 음악을 끈 사람은 곡을 내려받지 않는다
+    if ((deck?.id ?? 'none') === target) return;
     if (deck) fadeOut(deck);
     deck = null;
-    stopTimer();
-    if (wanted === 'none') return;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_IN);
-    gain.connect(kit.music);
-    deck = { id: wanted, gain, song: createSong(wanted, Math.floor(Math.random() * 1e9)), nextAt: ctx.currentTime + 0.08 };
-    startTimer();
+    if (target === 'none') return;
+    const mine = { id: target, gain: ctx.createGain(), source: null };
+    mine.gain.connect(kit.music);
+    deck = mine;
+    // 못 받으면 조용히 이어 가고, 다음에 화면을 누를 때 다시 받는다
+    library(target).then((buffer) => begin(mine, buffer)).catch(() => { if (deck === mine) { mine.gain.disconnect(); deck = null; } });
   }
 
   function dropRetry() {
@@ -110,12 +96,13 @@ export function createAudio({ Context = globalThis.AudioContext ?? globalThis.we
     try {
       ctx = new Context({ latencyHint: 'interactive' });
       kit = createKit(ctx, Math.floor(Math.random() * 1e9));
+      library = createLibrary(ctx);
       [kit.music, kit.sfx].forEach((bus) => { bus.gain.value = 0; });
       applyVolume(0.02);
     } catch {
       isDead = true;
       ctx?.close?.()?.catch?.(() => {});
-      ctx = kit = null;
+      ctx = kit = library = null;
     }
   }
 
@@ -136,17 +123,16 @@ export function createAudio({ Context = globalThis.AudioContext ?? globalThis.we
     setVolume: safely((next = {}) => {
       level = { music: toLevel(next?.music, level.music), sfx: toLevel(next?.sfx, level.sfx) };
       applyVolume();
+      syncMusic();
     }),
     suspend: safely(() => {
       isHeld = true;
       dropRetry();
-      stopTimer();
       ctx?.suspend()?.catch?.(() => {});
     }),
     resume: safely(() => {
       isHeld = false;
       wake();
-      startTimer();
     }),
   };
 }
