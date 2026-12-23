@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>장천무극 놀이 시험</title>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/mini.css">
+<style>
+#menu{position:fixed;inset:0;overflow:auto;padding:28px 20px 40px;display:grid;gap:22px;align-content:start;max-width:560px;margin:0 auto}
+h1{font-family:var(--brush);font-size:38px;color:var(--paper)}
+fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 0;margin:0;display:flex;flex-wrap:wrap;gap:4px 20px}
+legend{color:var(--gold);padding-right:12px;font-size:15px}
+label{min-height:44px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+input{accent-color:var(--lamp);width:18px;height:18px}
+#go{justify-self:start;padding:0 30px;min-height:52px;border:1px solid var(--gold);color:var(--paper);font-size:19px}
+#go:hover{background:var(--blood);border-color:var(--blood)}
+#how{padding-left:20px;margin:0;color:var(--moon)}
+#last{color:var(--lamp);min-height:1.7em}
+#host{position:fixed;inset:0}
+#host[hidden],#tools[hidden]{display:none}
+#tools{position:fixed;top:0;right:0;z-index:5}
+#tools button{width:56px;height:56px;color:var(--paper);font-size:14px}
+</style>
+</head>
+<body>
+<main id="menu">
+  <h1>놀이 시험</h1>
+  <form id="form">
+    <fieldset id="games"><legend>놀이</legend></fieldset>
+    <fieldset id="levels"><legend>단계</legend></fieldset>
+    <fieldset id="difficulties"><legend>난이도</legend></fieldset>
+    <fieldset><legend>움직임</legend><label><input type="checkbox" id="calm"> 흔들림 줄이기</label></fieldset>
+  </form>
+  <ul id="how"></ul>
+  <button id="go" type="button">시작</button>
+  <p id="last" role="status"></p>
+</main>
+<div id="host" hidden></div>
+<div id="tools" hidden><button id="quit" type="button">나가기</button></div>
+<script type="module">
+import { MINIS, startMini } from '../js/mini/index.js';
+import { createAudio } from '../js/art/audio.js';
+
+const $ = (id) => document.getElementById(id);
+const query = new URLSearchParams(location.search);
+const chosen = { game: query.get('game') ?? 'escape', level: query.get('level') ?? '1', difficulty: query.get('difficulty') ?? 'normal' };
+if (!Object.hasOwn(MINIS, chosen.game)) chosen.game = 'escape';
+$('calm').checked = query.has('calm');
+const audio = createAudio();
+
+function radios(box, name, items) {
+  box.querySelectorAll('label').forEach((n) => n.remove());
+  items.forEach(([value, title]) => {
+    const label = document.createElement('label');
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name, value, checked: chosen[name] === value });
+    input.addEventListener('change', () => { chosen[name] = value; if (name === 'game') { chosen.level = '1'; render(); } });
+    label.append(input, title);
+    box.append(label);
+  });
+}
+function render() {
+  const info = MINIS[chosen.game];
+  radios($('games'), 'game', Object.entries(MINIS).map(([id, m]) => [id, m.name]));
+  radios($('levels'), 'level', Array.from({ length: info.levels }, (_, i) => [String(i + 1), `${i + 1}단`]));
+  radios($('difficulties'), 'difficulty', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']]);
+  $('how').replaceChildren(...info.how.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
+}
+async function play() {
+  const quit = new AbortController();
+  $('menu').hidden = true; $('menu').style.display = 'none';
+  $('host').hidden = $('tools').hidden = false;
+  $('quit').onclick = () => quit.abort();
+  audio.unlock?.();
+  const seed = query.has('seed') ? Number(query.get('seed')) : undefined;
+  const out = await startMini($('host'), { ...chosen, level: Number(chosen.level), seed, audio, reducedMotion: $('calm').checked, signal: quit.signal, probe: (peek) => { globalThis.peekMini = peek; } });
+  $('host').hidden = $('tools').hidden = true;
+  $('menu').style.display = '';
+  $('last').textContent = `${MINIS[chosen.game].name}: ${{ win: '이김', lose: '짐', quit: '나감' }[out.result]} · ${out.score}점`;
+  globalThis.lastOutcome = out;
+  $('go').focus();
+}
+render();
+$('go').addEventListener('click', play);
+if (query.has('auto')) play();
+</script>
+</body>
+</html>

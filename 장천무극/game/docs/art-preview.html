@@ -1,0 +1,35 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>장천무극 그림 모음</title>
+<style>
+:root{--night:#05070f;--mist:#8d97bd;--paper:#f4efe2;--gold:#d8c48f}
+body{margin:0;background:var(--night);color:var(--paper);font:16px/1.5 "Noto Serif KR","Noto Serif CJK KR",serif;padding:16px}
+h2{font-weight:500;color:var(--gold);border-bottom:1px solid #d8c48f55;padding-bottom:6px}
+.g{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(var(--w,200px),1fr))}
+figure{margin:0;position:relative}figcaption{position:absolute;left:6px;top:4px;font-size:13px;text-shadow:0 0 4px #000}
+canvas{width:100%;display:block}.p{background:linear-gradient(#121a33,#2f3a60)}.p svg{display:block;width:100%}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--mist);min-height:44px;padding:0 14px;margin:0 6px 6px 0}
+</style>
+<h2>배경</h2><div class="g" id="bg"></div><h2>인물</h2><div class="g" id="po" style="--w:150px"></div><h2>표정</h2><div class="g" id="mo" style="--w:150px"></div>
+<h2>결투 그림</h2><div class="g" id="fi" style="--w:300px"></div><h2>소리</h2><div id="au"></div>
+<script type="module">
+import {createBackdrop} from '../js/art/backdrop.js';import {SCENES} from '../js/art/scenes.js';
+import {portraitSVG,WHO} from '../js/art/portraits.js';import * as FI from '../js/art/fighters.js';
+import * as AU from '../js/art/audio.js';
+const {drawFighter,createAudio}=AU&&{...FI,...AU};
+const POSES=FI.POSES??'idle ready windup_thrust windup_sweep windup_palm windup_pull windup_dart strike dodge receive turn sky hurt down bow_draw bow_loose run ride wrestle swim'.split(' ');
+const FIGHTERS=FI.FIGHTERS??'sobaek orak assassin hasan sagara janggunbo namgung namgungblade singjo hajokdo temur soldier soso rebel villager'.split(' ');
+const MUSIC_IDS=AU.MUSIC_IDS??'lamp road tension battle sorrow heaven feast steppe summit none'.split(' ');
+const SFX_IDS=AU.SFX_IDS??'tap page choice whoosh hit heavy perfect block hurt bow arrowhit drum gong flute bell splash heartbeat lamp seal win lose wind qi'.split(' ');
+const q=new URLSearchParams(location.search),part=q.get('part'),ids=q.get('ids')?.split(','),land=q.has('land');
+const $=i=>document.getElementById(i),fig=(p,n)=>{const f=document.createElement('figure'),k=document.createElement('figcaption');k.textContent=n;f.append(k);p.append(f);return f};
+if(q.get('w'))document.querySelectorAll('.g').forEach(g=>g.style.setProperty('--w',q.get('w')+'px'));
+const WX={inn:'none',innhill:'snow',snowroad:'snow',reeds:'none',manor:'mist',emei:'mist',goldpeak:'stars',desert:'sand',hanriver:'stars',guiyun:'embers',bridge:'petals',huashan:'blizzard',wudang:'leaves',cliff:'none'};
+if(!part||part==='bg'){for(const id of Object.keys(SCENES)){if(ids&&!ids.includes(id))continue;const f=fig($('bg'),id),c=document.createElement('canvas');c.style.aspectRatio=land?'16/10':'390/844';f.prepend(c);
+ const b=createBackdrop(c,{bg:id,weather:q.get('weather')??WX[id]??'none',reducedMotion:q.has('still')});if(!q.has('live'))setTimeout(()=>b.pause(),700);}}
+if(!part||part==='po')for(const w of WHO??[]){if(ids&&!ids.includes(w))continue;const f=fig($('po'),w);f.className='p';f.insertAdjacentHTML('beforeend',portraitSVG(w,q.get('mood')??'calm'))}
+if(!part||part==='mo')for(const w of ids??['sobaek','soso','cheongwan'])for(const m of ['calm','laugh','sad','angry','shock','soft']){const f=fig($('mo'),w+' '+m);f.className='p';f.insertAdjacentHTML('beforeend',portraitSVG(w,m))}
+if(!part||part==='fi')for(const w of FIGHTERS??[]){if(ids&&!ids.includes(w))continue;const f=fig($('fi'),w),c=document.createElement('canvas'),P=q.get('poses')?.split(',')??POSES,n=5,rows=Math.ceil(P.length/n);c.width=n*230;c.height=rows*240;f.prepend(c);const x=c.getContext('2d'),t0=performance.now();
+ const go=()=>{const t=q.has('live')?(performance.now()-t0)/1000%1.6:0.45;const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#1a2342');g.addColorStop(1,'#3a4670');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+ P.forEach((p,i)=>{const X=i%n*230+115,Y=(i/n|0)*240+215;drawFighter(x,w,p,t,{x:X,y:Y,scale:1,facing:w==='sobaek'?1:-1});x.fillStyle='#d8c48f';x.font='15px serif';x.fillText(p,X-60,Y+18)});if(q.has('live'))requestAnimationFrame(go)};go()}
+if(!part||part==='au'){const a=createAudio();for(const [l,k] of [[MUSIC_IDS??[],'music'],[SFX_IDS??[],'sfx']]){for(const i of l){const b=document.createElement('button');b.textContent=i;b.onclick=()=>{a.unlock();a[k](i)};$('au').append(b)}$('au').append(document.createElement('hr'))}}
+window.ready=true;
+</script></html>

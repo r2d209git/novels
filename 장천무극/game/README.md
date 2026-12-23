@@ -35,6 +35,11 @@ node tools/serve.mjs 8080 0.0.0.0   # 같은 공유기의 휴대전화에서 htt
 
 - `js/data/` 각본과 인물·무공·소지품. 대사를 고치려면 `ch01.js`~`ch10.js`만 고치면 된다.
 - `js/core/` 상태, 저장, 각본 재생기, 화면 · `js/duel/` 결투 · `js/mini/` 놀이 · `js/art/` 그림과 소리
+- `DESIGN.md` 설계와 각본 형식 · `docs/*-preview.html` 결투·놀이·그림을 따로 시험하는 화면
+
+```bash
+npm test    # 각본 검증, 결투 승률, 놀이 규칙
+```
 
 ## 음악
 

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>결투 시험장 · 장천무극</title>
+<link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/duel.css">
+<style>
+#menu{position:fixed;inset:0;overflow:auto;padding:26px 20px 40px;background:color-mix(in srgb,var(--night) 78%,transparent)}
+#menu form{max-width:560px;margin:auto;display:grid;gap:22px}
+h1{font:30px/1.3 var(--brush);color:var(--paper);margin:0}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 18px}
+legend{color:var(--gold);padding:0 0 4px;font-size:16px}
+label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:17px}
+input{accent-color:var(--lamp);width:18px;height:18px}
+.go{min-height:54px;border:1.5px solid var(--gold);font:22px/1 var(--brush);color:var(--paper);padding:0 28px;background:var(--deep)}
+#last{color:var(--lamp);min-height:1.7em}
+#arena{position:fixed;inset:0}#arena:empty{display:none}
+#pause{position:fixed;top:0;right:0;width:56px;height:56px;z-index:5;color:var(--moon)}
+[hidden]{display:none!important}
+</style></head>
+<body><canvas id="backdrop"></canvas><div id="arena"></div><button id="pause" type="button" hidden>멈춤</button>
+<div id="menu"><form><h1>결투 시험장</h1><p id="last" role="status"></p>
+<fieldset id="foes"><legend>상대</legend></fieldset><fieldset id="levels"><legend>난이도</legend></fieldset>
+<fieldset id="arts"><legend>무공 (상대를 바꾸면 이야기의 그때로 맞춘다)</legend></fieldset><fieldset id="allies"><legend>곁에 설 사람</legend></fieldset>
+<fieldset><legend>그 밖</legend><label><input type="checkbox" name="lessons" checked>처음처럼 가르침</label><label><input type="checkbox" name="calm">흔들림 줄이기</label><label><input type="checkbox" name="demo">본보기(봇이 싸운다)</label></fieldset>
+<button class="go">시작</button></form></div>
+<script type="module">
+import { FOES, startDuel } from '../js/duel/index.js';
+import { ALLIES } from '../js/duel/rules.js';
+import { forgetLessons } from '../js/duel/teach.js';
+import { createBackdrop } from '../js/art/backdrop.js';
+import { createAudio } from '../js/art/audio.js';
+const $ = (id) => document.getElementById(id);
+const form = document.querySelector('form'), q = new URLSearchParams(location.search);
+const ARTS = { soyo: '소요권', hangryong: '항룡유회', read: '살로 읽기', flow: '흘리기', circle: '원', sky: '장천무극' };
+function options(box, type, name, entries, checked) {
+  for (const [value, text] of entries) {
+    const l = document.createElement('label'), i = document.createElement('input');
+    Object.assign(i, { type, name, value, checked: checked(value) }); l.append(i, text); $(box).append(l);
+  }
+}
+const first = FOES[q.get('foe')] ? q.get('foe') : 'orak1';
+options('foes', 'radio', 'foe', Object.entries(FOES).map(([id, f]) => [id, `${f.name} (${f.title})`]), (v) => v === first);
+options('levels', 'radio', 'difficulty', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']], (v) => v === (q.get('difficulty') ?? 'normal'));
+options('arts', 'checkbox', 'arts', Object.entries(ARTS), () => false);
+options('allies', 'radio', 'ally', [['', '혼자'], ...Object.entries(ALLIES).map(([id, a]) => [id, a.name])], () => false);
+if (q.has('demo')) form.demo.checked = true;
+if (q.get('lessons') === '0') form.lessons.checked = false;
+const backdrop = createBackdrop($('backdrop'), { bg: FOES[first].bg, weather: FOES[first].weather });
+addEventListener('resize', () => backdrop.resize());
+const audio = createAudio();
+function fit() {
+  const f = FOES[form.foe.value];
+  form.querySelectorAll('[name=arts]').forEach((i) => { i.checked = f.arts.includes(i.value); });
+  form.querySelectorAll('[name=ally]').forEach((i) => { i.checked = i.value === (f.ally ?? ''); });
+  backdrop.set({ bg: f.bg, weather: f.weather });
+}
+fit(); $('foes').addEventListener('change', fit);
+async function fight() {
+  const d = new FormData(form), foe = d.get('foe');
+  if (d.has('lessons')) forgetLessons();
+  audio.unlock(); audio.music(FOES[foe].music);
+  $('menu').hidden = true; $('pause').hidden = false;
+  let paused = false;
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '잇기' : '멈춤'; $('arena').dispatchEvent(new Event(paused ? 'pause' : 'resume')); };
+  const quit = new AbortController(); window.quitDuel = () => quit.abort();
+  const esc = (e) => { if (e.key === 'Escape') quit.abort(); }; addEventListener('keydown', esc);
+  const out = await startDuel($('arena'), { foe, arts: d.getAll('arts'), ally: d.get('ally') || null, difficulty: d.get('difficulty'), bond: 4, audio, signal: quit.signal, reducedMotion: d.has('calm'), lessons: d.has('lessons'), demo: d.has('demo') ? 'expert' : null });
+  removeEventListener('keydown', esc);
+  audio.music('none'); window.lastDuel = out;
+  $('menu').hidden = false; $('pause').hidden = true; $('pause').textContent = '멈춤'; $('menu').scrollTop = 0;
+  const word = { win: '이겼다', lose: '졌다', quit: '물러났다' }[out.result];
+  $('last').textContent = `${FOES[foe].name}: ${word}. ${out.stats.time}초, 셋을 남긴 횟수 ${out.stats.reserve}, 꼭 맞게 비킨 횟수 ${out.stats.perfect}, 맞은 횟수 ${out.stats.hitsTaken}`;
+}
+form.addEventListener('submit', (e) => { e.preventDefault(); fight(); });
+if (q.has('go')) fight();
+</script></body></html>
