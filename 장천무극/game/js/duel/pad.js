@@ -1,14 +1,15 @@
 // 엄지 셋: 비키기·받기·치기, 그리고 한 번뿐인 동료. DOM과 글쇠를 읽어 엔진 입력으로 바꾼다.
 import { ALLIES } from './rules.js';
 import { guardArt } from './engine.js';
+import { TECHS, canUlt, ultOf } from './techs.js';
 
-const KEYS = { KeyJ: 'strike', Space: 'strike', KeyK: 'dodge', KeyL: 'guard', KeyI: 'ally' };
-const LABELS = { dodge: ['비키기', 'K'], guard: ['받기', 'L'], strike: ['치기', 'J'], ally: ['', 'I'] };
+const KEYS = { KeyJ: 'strike', Space: 'strike', KeyK: 'dodge', KeyL: 'guard', KeyI: 'ally', KeyU: 'ult' };
+const LABELS = { dodge: ['비키기', 'K'], guard: ['받기', 'L'], strike: ['치기', 'J'], ally: ['', 'I'], ult: ['', 'U'] };
 const GUARD_NAMES = { flow: '흘리기', circle: '돌리기', sky: '펼치기' };
 
 export function createPad(state) {
-  const held = { strike: false, guard: false, dodge: false, ally: false };
-  const fresh = { strike: false, guard: false, dodge: false, ally: false };
+  const held = { strike: false, guard: false, dodge: false, ally: false, ult: false };
+  const fresh = { strike: false, guard: false, dodge: false, ally: false, ult: false };
   const el = document.createElement('div');
   el.className = 'duel-pad';
   const buttons = {};
@@ -22,7 +23,7 @@ export function createPad(state) {
   function lift(name) { held[name] = false; buttons[name].classList.remove('is-held'); }
   function releaseAll() { Object.keys(held).forEach(lift); Object.keys(fresh).forEach((k) => { fresh[k] = false; }); pointers.clear(); }
 
-  for (const name of ['dodge', 'guard', 'strike', 'ally']) {
+  for (const name of ['dodge', 'guard', 'strike', 'ally', 'ult']) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = `duel-btn duel-${name}`;
     const label = document.createElement('b'); label.textContent = LABELS[name][0];
@@ -30,6 +31,16 @@ export function createPad(state) {
     b.append(label, key);
     buttons[name] = b; el.append(b);
   }
+  let ult = null;
+  const nameUlt = (techs) => {
+    if (ult === ultOf(techs)) return;
+    ult = ultOf(techs);
+    buttons.ult.querySelector('b').textContent = TECHS[ult].name;
+  };
+  buttons.ult.hidden = !ultOf(state.techs);
+  nameUlt(state.techs);
+  buttons.ult.disabled = true;
+  let filled = -1;
   buttons.ally.hidden = !state.ally;
   if (state.ally) buttons.ally.querySelector('b').textContent = `${ALLIES[state.ally.id].name} · ${ALLIES[state.ally.id].act}`;
 
@@ -59,7 +70,7 @@ export function createPad(state) {
     const from = pointers.get(e.pointerId);
     if (!from) return;
     const name = nameAt(e.clientX, e.clientY);
-    if (!name || name === from || name === 'ally' || from === 'ally') return;
+    if (!name || name === from || ['ally', 'ult'].includes(name) || ['ally', 'ult'].includes(from)) return;
     letGo(e.pointerId);
     pointers.set(e.pointerId, name);
     press(name);
@@ -82,7 +93,7 @@ export function createPad(state) {
     el, releaseAll,
     // 한 프레임보다 짧은 탭도 놓치지 않는다
     poll() {
-      const input = { strike: held.strike || fresh.strike, guard: held.guard || fresh.guard, dodge: fresh.dodge, ally: fresh.ally, pressed: { ...fresh } };
+      const input = { strike: held.strike || fresh.strike, guard: held.guard || fresh.guard, dodge: fresh.dodge, ally: fresh.ally, ult: fresh.ult, tap: fresh.strike || fresh.guard || fresh.dodge, pressed: { ...fresh } };
       Object.keys(fresh).forEach((k) => { fresh[k] = false; });
       return input;
     },
@@ -92,16 +103,20 @@ export function createPad(state) {
       const text = GUARD_NAMES[art] ?? '받기';
       const b = buttons.guard.firstChild;
       if (b.textContent !== text) b.textContent = text;
+      nameUlt(s.techs);
+      if (s.spirit !== filled) { filled = s.spirit; buttons.ult.style.setProperty('--fill', filled); }
+      const locked = !canUlt(s);
+      if (buttons.ult.disabled !== locked) buttons.ult.disabled = locked;
       const spent = Boolean(s.ally?.used);
       if (buttons.ally.disabled !== spent) buttons.ally.disabled = spent;
       const empty = s.me.state === 'regret';
       if (el.classList.contains('is-empty') !== empty) el.classList.toggle('is-empty', empty);
     },
     // 지금 누를 단추를 밝힌다. 떼야 할 때는 '떼기'
-    cue(act) {
+    cue(act, word = '지금') {
       const name = act?.replace('let:', '') ?? null;
       Object.entries(buttons).forEach(([n, b]) => {
-        const text = n === name ? (act.startsWith('let:') ? '떼기' : '지금') : '';
+        const text = n === name ? (act.startsWith('let:') ? '떼기' : word) : '';
         if ((b.dataset.cue ?? '') !== text) b.dataset.cue = text;
       });
     },

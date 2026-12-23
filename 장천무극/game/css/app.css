@@ -157,3 +157,9 @@ dd{margin:0;color:var(--lamp);font-size:20px}
 
 .credit{margin-top:18px;font-size:13px;line-height:1.6;color:var(--mist)}
 .credit a{color:var(--moon)}
+
+.techs{margin-top:12px;text-align:left}
+.techs ul{list-style:none;padding:0;margin:4px 0 0}
+.techs li{display:grid;grid-template-columns:7.2em 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.techs b{font:400 17px/1.4 var(--brush);color:var(--gold)}
+.techs summary{min-height:44px;display:flex;align-items:center;color:var(--mist);cursor:pointer}

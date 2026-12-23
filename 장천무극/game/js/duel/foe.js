@@ -2,6 +2,7 @@
 import { MOVES } from './rules.js';
 import { takeHit } from './me.js';
 import { finish, tiredness } from './engine.js';
+import { startClash } from './techs.js';
 
 const enter = (foe, state) => { foe.state = state; foe.st = 0; };
 
@@ -16,6 +17,7 @@ export function stepFoe(cx, dt) {
   if (foe.state === 'open' && foe.st >= foe.wait) rest(cx);
   if (foe.state !== 'idle') return;
   advancePhase(cx);
+  if (foe.state !== 'idle') return; // 국면이 바뀌며 맞붙었다
   if (def.goal === 'layers' && s.layer >= def.layers) { enter(foe, 'empty'); return cx.emit('empty'); }
   if (foe.st >= foe.wait && onBeat(cx)) startMove(cx);
 }
@@ -34,11 +36,12 @@ function advancePhase(cx) {
   const next = def.phases[s.foe.phase + 1];
   if (!next) return;
   const p = progress(cx);
-  if (def.goal === 'endure' ? p < next.at : p > next.at) return;
+  if (def.goal === 'endure' ? p < next.at - 1e-6 : p > next.at + 1e-6) return;
   s.foe.phase += 1;
   s.foe.next = next.first ?? null;
   s.foe.wait = s.foe.st + 1.1;
   cx.emit('phase', { index: s.foe.phase, line: next.line ?? null, enter: Boolean(next.enter), claw: Boolean(next.claw) });
+  startClash(cx);
 }
 
 function rest(cx) {
@@ -75,6 +78,7 @@ function startMove(cx) {
   if (foe.move.type === 'pull') foe.pulls += 1;
   s.me.received = 0;
   s.me.taps = 0;
+  foe.floored = false;
   enter(foe, 'windup');
   if (def.goal === 'layers') cx.emit('layer', { layer: s.layer + 1 });
   cx.emit('windup', { id, move: foe.move.type, label: foe.move.label, time: foe.move.hits[0] });

@@ -2,6 +2,7 @@
 import { ME, GI_MAX, RESERVE, GRIP, FOE_TAKES } from './rules.js';
 import { foeHurt, openFoe, interruptFoe, untilLight } from './foe.js';
 import { finish } from './engine.js';
+import { finishTech, giveChance, raise, techOf, techsFor } from './techs.js';
 
 const FREE = ['idle', 'charge', 'guard'];
 const clampGi = (g) => Math.max(0, Math.min(GI_MAX, g));
@@ -13,6 +14,7 @@ export function stepMe(cx, dt, input) {
   me.ward = Math.max(0, me.ward - dt);
   me.buffer = input.dodge ? ME.buffer : Math.max(0, me.buffer - dt);
   settle(cx);
+  if (input.dodge) me.fromQueue = false;
   waitForLight(cx, input.dodge);
   if (me.buffer > 0 && isFree(cx)) return startDodge(cx);
   if (landed(cx) && cx.s.foe.state !== 'windup' && (input.strike || input.guard)) enter(me, 'idle');
@@ -38,7 +40,7 @@ function waitForLight(cx, tapped) {
   }
   if (!me.queued) return;
   if (wait === Infinity) me.queued = false;
-  else if (wait <= 0) { me.queued = false; me.buffer = ME.buffer; }
+  else if (wait <= 0) { me.queued = false; me.buffer = ME.buffer; me.fromQueue = true; }
 }
 
 function settle(cx) {
@@ -56,6 +58,7 @@ function settle(cx) {
 
 function startDodge(cx) {
   const { me } = cx.s;
+  me.eager = me.fromQueue === true; me.fromQueue = false;
   me.buffer = 0; me.charge = 0; me.ring = null; me.evaded = false;
   enter(me, 'dodge');
   cx.emit('dodge');
@@ -88,7 +91,10 @@ function charge(cx, dt, held) {
 function release(cx) {
   const { s, def } = cx;
   const { me, foe } = s;
-  const spent = Math.min(me.gi, Math.max(ME.minCharge, me.charge));
+  // 짧게 친 주먹은 셋을 허물지 않는다(매섭게는 봐주지 않는다)
+  const spare = me.gi - RESERVE;
+  const tap = cx.diff.early > 0 && me.charge < ME.minCharge && spare > 0.2 ? Math.min(ME.minCharge, spare) : ME.minCharge;
+  const spent = Math.min(me.gi, Math.max(tap, me.charge));
   me.gi = clampGi(me.gi - spent);
   me.charge = 0;
   enter(me, 'strike');
@@ -97,14 +103,19 @@ function release(cx) {
   const reserve = !regret && left <= GRIP && cx.has('hangryong');
   if (foe.state === 'empty') return finalTouch(cx, { spent, regret, reserve });
 
-  const force = spent * (0.75 + 0.05 * spent) * (reserve ? 1.7 : 1);
   const stance = foe.state;
+  const tech = techOf(cx, spent, stance);
+  const force = spent * (0.75 + 0.05 * spent) * (reserve ? 1.7 : 1) * tech.force;
   const takes = FOE_TAKES[stance] ?? 1;
   const body = def.hollowBody ? 0.12 : def.takes ?? 1;
   const dealt = foeHurt(cx, force * takes * body, 'strike');
-  cx.emit('strike', { spent, left, regret, reserve, dealt, stance, blocked: stance === 'idle' || Boolean(def.hollowBody) });
+  cx.emit('strike', { spent, left, regret, reserve, dealt, stance, tech: tech.id, combo: me.combo, blocked: stance === 'idle' || Boolean(def.hollowBody) });
   if (stance === 'open' && def.goal === 'endure') s.timeLeft = Math.max(0, s.timeLeft - spent * 0.2);
+  if (tech.id) s.stats.techs += 1;
+  finishTech(cx, tech.id);
+  if (stance === 'open' || stance === 'recover') raise(cx, 'strike');
   if (reserve) {
+    if (spent >= RESERVE) raise(cx, 'reserve');
     if (spent >= RESERVE) s.stats.reserve += 1;
     me.ward = ME.wardTime;
     if (stance === 'windup' && spent >= 4) interruptFoe(cx, 'reserve');
@@ -194,10 +205,14 @@ function evade(cx, move, last) {
   const { me } = s;
   me.evaded = true;
   me.taps = 0;
-  const perfect = me.st <= cx.diff.perfect;
+  const eager = me.eager && !cx.diff.keep; // 미리 눌러 둔 발은 몸만 구한다. 틈은 때를 맞춘 사람의 것
+  const perfect = !eager && me.st <= cx.diff.perfect;
   if (perfect) s.stats.perfect += 1;
   me.gi = clampGi(me.gi + (perfect ? 1 : 0.3));
-  s.foe.dodged += perfect ? 1 : 0.5;
+  raise(cx, perfect ? 'perfect' : 'evade');
+  if (last && !eager) giveChance(cx, move.blade ? 'blade' : 'evade');
+  if (perfect && s.techs.includes('step')) me.hp = Math.min(ME.hp, me.hp + 3);
+  s.foe.dodged += perfect ? 1 : eager ? 0.2 : 0.5;
   cx.emit('evade', { perfect, move: move.type });
   if (last && s.foe.dodged >= move.hits.length * cx.diff.opens) openFoe(cx, move.allIn ? 2.4 : 1.35, 'dodge');
 }
@@ -224,6 +239,7 @@ function receive(cx, move, last) {
   if (art === 'flow') receiveFlow(cx, move, fresh, last);
   if (art === 'circle') receiveCircle(cx, move, fresh);
   if (art === 'sky') receiveSky(cx, move, fresh, last);
+  if (fresh) { raise(cx, 'receive'); if (last && art !== 'circle') giveChance(cx, 'flow'); }
   awaken(cx);
 }
 
@@ -264,6 +280,7 @@ function awaken(cx) {
   const { s, def } = cx;
   if (!def.awaken || cx.has(def.awaken.art) || s.stats.received < def.awaken.after) return;
   s.arts = [...s.arts, def.awaken.art];
+  s.techs = techsFor(s.chapter, s.arts);
   s.me.ring = null;
   cx.emit('awaken', { art: def.awaken.art });
 }

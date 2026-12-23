@@ -3,9 +3,9 @@ import { guardArt } from './engine.js';
 import { DIFFICULTY, RESERVE } from './rules.js';
 
 export const BOTS = {
-  novice:  { react: 0.36, jitter: 0.10, miss: 0.24, slip: 0.22, bite: 0.35, greed: 0.22, patience: 6.0 },
-  average: { react: 0.31, jitter: 0.07, miss: 0.12, slip: 0.13, bite: 0.18, greed: 0.10, patience: 6.8 },
-  expert:  { react: 0.25, jitter: 0.03, miss: 0.02, slip: 0.05, bite: 0.03, greed: 0.0,  patience: 7.5 },
+  novice:  { react: 0.36, jitter: 0.10, miss: 0.24, slip: 0.22, bite: 0.35, greed: 0.22, patience: 6.0, tap: 0.06 },
+  average: { react: 0.31, jitter: 0.07, miss: 0.12, slip: 0.13, bite: 0.18, greed: 0.10, patience: 6.8, tap: 0.08 },
+  expert:  { react: 0.25, jitter: 0.03, miss: 0.02, slip: 0.05, bite: 0.03, greed: 0.0,  patience: 7.5, tap: 0.1 },
 };
 
 export function createBot(level = 'average', rand = Math.random) {
@@ -59,7 +59,7 @@ export function createBot(level = 'average', rand = Math.random) {
     due.forEach((p) => p.act());
     think(s);
     allyNow = Boolean(s.ally && !s.ally.used && s.t > 5 && (s.me.hp < 50 || s.me.state === 'regret'));
-    const input = { strike, guard, dodge: dodgeNow, ally: allyNow };
+    const input = { strike, guard, dodge: dodgeNow, ally: allyNow, ult: s.spirit >= 1 && rand() < 0.03, tap: Boolean(s.clash) && rand() < k.tap };
     dodgeNow = false;
     return input;
   };
@@ -71,7 +71,8 @@ export function createMasher(rand = Math.random) {
   return () => {
     if (rand() < 0.09) strike = !strike;
     if (rand() < 0.04) guard = !guard;
-    return { strike, guard, dodge: rand() < 0.06, ally: rand() < 0.01 };
+    const dodge = rand() < 0.06;
+    return { strike, guard, dodge, ally: rand() < 0.01, ult: rand() < 0.03, tap: dodge || rand() < 0.05 };
   };
 }
 export const createIdler = () => () => ({});

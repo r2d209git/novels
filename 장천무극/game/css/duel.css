@@ -33,8 +33,14 @@
 .duel-btn[data-cue]:not([data-cue=""])::after{content:attr(data-cue);position:absolute;bottom:100%;margin-bottom:8px;font:400 22px/1 var(--brush);color:var(--lamp);text-shadow:0 0 8px var(--night),0 1px 3px var(--night)}
 .duel-ally{position:absolute;top:0;right:max(14px,calc(50% - 235px));width:auto;max-width:none;aspect-ratio:auto;min-height:44px;padding:4px 16px;display:flex;align-items:center;gap:8px;border-radius:0;border:0;border-bottom:1.5px solid var(--lamp);background:color-mix(in srgb,var(--night) 60%,transparent);color:var(--lamp)}
 .duel-ally b{font-size:17px}
+.duel-ult{--fill:0;position:absolute;top:-44px;left:50%;translate:-50% 0;width:min(56%,230px);max-width:none;aspect-ratio:auto;min-height:44px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:0;border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);overflow:hidden;background:color-mix(in srgb,var(--night) 74%,transparent);color:var(--gold);z-index:2}
+.duel-ult::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--gold) 38%,transparent);transform:scaleX(var(--fill));transform-origin:left;transition:transform .2s;pointer-events:none}
+.duel-ult b{position:relative;font-size:19px}
+.duel-ult:not(:disabled){border:2px solid var(--lamp);color:var(--night);background:var(--lamp);animation:ult-ready .9s ease-in-out infinite alternate}
+.duel-ult:not(:disabled) kbd{color:var(--night);position:relative}
+@keyframes ult-ready{to{box-shadow:0 0 30px 4px color-mix(in srgb,var(--lamp) 70%,transparent)}}
 .duel-ally:disabled{opacity:.35;text-decoration:line-through}
-.duel-pad.is-empty .duel-btn:not(.duel-ally){opacity:.4}
+.duel-pad.is-empty .duel-btn:not(.duel-ally,.duel-ult){opacity:.4}
 .duel-pad.is-lesson .duel-btn{opacity:.3}
 .duel-pad.is-lesson .duel-btn.is-lit{opacity:1;border-color:var(--lamp);box-shadow:0 0 0 5px color-mix(in srgb,var(--lamp) 30%,transparent)}
 .duel.is-over .duel-pad{opacity:0;transition:opacity .4s;pointer-events:none}
@@ -53,8 +59,9 @@
   .duel-btn{pointer-events:auto;background:color-mix(in srgb,var(--deep) 60%,transparent)}
   .duel-strike{grid-column:4}
   .duel-ally{top:auto;bottom:146px;right:18px}
+  .duel-ult{top:auto;bottom:16px;width:200px}
   .duel-mine{bottom:auto;top:74px;left:18px;margin:0;width:180px}
   .duel-say,.duel-lesson{top:16px}.duel-say{left:34%;right:80px}
   .duel-lesson{top:12px}
 }
-@media (prefers-reduced-motion:reduce){.duel *{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.duel *{transition:none!important;animation:none!important}}

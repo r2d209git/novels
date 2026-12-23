@@ -2,6 +2,7 @@ import { h, openPanel } from './dom.js';
 import { portrait, confirmPanel, settingsPanel } from './panels.js';
 import { CHARACTERS } from '../data/characters.js';
 import { FOES, startDuel } from '../duel/index.js';
+import { TECHS, techsFor } from '../duel/techs.js';
 import { MINIS, startMini } from '../mini/index.js';
 
 const LOSSES_BEFORE_SKIP = 2;
@@ -33,8 +34,9 @@ export async function runBattle(app, state, step) {
 function duelSpec(state, step) {
   const foe = FOES[step.foe];
   if (!foe) throw new Error(`없는 상대: ${step.foe}`);
+  const chapter = step.chapter ?? Number(state.chapter?.slice(2)) ?? 1;
   const allies = (step.allies ?? []).filter((id) => id in HELP);
-  return { kind: 'duel', foe: step.foe, name: foe.name, sub: foe.title, music: foe.music ?? 'battle', how: [foe.hint].filter(Boolean), allies, fated: FATED.has(step.foe), arts: state.skills };
+  return { kind: 'duel', foe: step.foe, name: foe.name, sub: foe.title, music: foe.music ?? 'battle', how: [foe.hint].filter(Boolean), allies, fated: FATED.has(step.foe), arts: state.skills, chapter, techs: techsFor(chapter, state.skills) };
 }
 
 function miniSpec(step) {
@@ -57,6 +59,7 @@ function introCard(spec, chosen, losses) {
       losses ? h('p', { class: 'again' }, '숨을 고른다. 다시.') : null,
       h('h2', {}, spec.name), spec.sub ? h('p', { class: 'sub' }, spec.sub) : null,
       h('ul', { class: 'how' }, spec.how.map((line) => h('li', {}, line))),
+      techList(spec),
       picks.length ? h('p', { class: 'sub' }, '곁에 설 사람') : null,
       picks.length ? h('div', { class: 'allies' }, picks) : null,
       h('div', { class: 'row' },
@@ -64,6 +67,17 @@ function introCard(spec, chosen, losses) {
         h('button', { class: 'btn main', 'data-focus': true, onclick: () => close({ ally }) }, losses ? '다시 하기' : '시작')),
       h('button', { class: 'quiet', onclick: () => close('leave') }, '첫 화면으로'));
   }, { dismissable: false });
+}
+
+/** 이 장에서 새로 쓰는 기술은 앞에 펼치고, 지난 기술은 접어 둔다 */
+function techList({ techs = [], chapter }) {
+  if (!techs.length) return null;
+  const row = (id) => h('li', {}, h('b', {}, TECHS[id].name), h('span', {}, TECHS[id].how));
+  const isNew = (id) => TECHS[id].ch === chapter;
+  const fresh = techs.filter(isNew), old = techs.filter((id) => !isNew(id));
+  return h('div', { class: 'techs' },
+    fresh.length ? h('p', { class: 'sub' }, '새 기술') : null, fresh.length ? h('ul', {}, fresh.map(row)) : null,
+    old.length ? h('details', {}, h('summary', {}, `익힌 기술 ${old.length}가지`), h('ul', {}, old.map(row))) : null);
 }
 
 async function playOnce(app, state, spec, ally) {
@@ -95,7 +109,7 @@ async function playOnce(app, state, spec, ally) {
   const opts = { difficulty, audio: app.audio, reducedMotion: calm, signal: abort.signal };
   try {
     const out = spec.kind === 'duel'
-      ? await startDuel(host, { foe: spec.foe, arts: spec.arts, ally, bond: ally ? state.bond[ally] : 0, ...opts })
+      ? await startDuel(host, { foe: spec.foe, arts: spec.arts, ally, bond: ally ? state.bond[ally] : 0, chapter: spec.chapter, ...opts })
       : await startMini(host, { game: spec.game, level: spec.level, ...opts });
     if (out.result === 'quit') return { result: leaving ?? 'again' };
     return out;
@@ -125,7 +139,7 @@ function resultCard(app, spec, { result, stats, score }) {
   const won = result === 'win';
   app.audio.sfx(won ? 'win' : 'lose');
   const facts = spec.kind === 'duel'
-    ? [['셋을 남긴 횟수', stats.reserve], ['꼭 맞게 비킨 횟수', stats.perfect], ['맞은 횟수', stats.hitsTaken]]
+    ? [['셋을 남긴 횟수', stats.reserve], ['꼭 맞게 비킨 횟수', stats.perfect], ['기술을 쓴 횟수', stats.techs], ['맞은 횟수', stats.hitsTaken]]
     : [['솜씨', Math.round(score)]];
   return openPanel('결과', (close) => h('div', { class: `sheet result ${won ? 'won' : 'lost'}` },
     h('p', { class: 'stamp', lang: 'zh-Hant' }, won ? '勝' : '敗'),

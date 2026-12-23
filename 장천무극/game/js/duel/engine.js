@@ -4,12 +4,13 @@
 import { foeFor } from './foes.js';
 import { DIFFICULTY, ME, GI_MAX, RESERVE, GRIP, ALLIES } from './rules.js';
 import { stepMe } from './me.js';
+import { FOE_CHAPTER, startUlt, stepChance, stepClash, stepUlt, techsFor } from './techs.js';
 import { stepFoe, foeHurt, openFoe, interruptFoe, untilLight } from './foe.js';
 
 const SUBSTEP = 0.01;
 const TIRE_AFTER = 90; // 너무 길어지면 상대가 점점 지친다
 
-export function createDuel({ foe, arts, ally = null, difficulty = 'normal', bond = 0, seed = 1 }) {
+export function createDuel({ foe, arts, ally = null, difficulty = 'normal', bond = 0, seed = 1, chapter = FOE_CHAPTER[foe] ?? 1 }) {
   const base = foeFor(foe, []);
   if (!base) throw new Error(`모르는 상대: ${foe}`);
   const known = [...new Set([...(arts ?? base.arts), ...(base.needs ?? [])])];
@@ -18,12 +19,12 @@ export function createDuel({ foe, arts, ally = null, difficulty = 'normal', bond
   const hp = def.hp * diff.foeHp;
   return {
     foeId: foe, met: known, difficulty, t: 0, rng: seed >>> 0, over: null,
-    arts: known,
+    arts: known, chapter, techs: techsFor(chapter, known), spirit: 0, act: null, clash: null,
     ally: ALLIES[ally] ? { id: ally, used: false, bond: Math.max(0, Math.min(10, bond)) } : null,
     slow: 0, reveal: 0, layer: 0, timeLeft: def.time ?? 0,
-    me: { hp: ME.hp, gi: GI_MAX, state: 'idle', st: 0, charge: 0, ward: 0, ring: null, sky: 0, evaded: false, buffer: 0, queued: false, taps: 0, received: 0, armed: true },
-    foe: { hp, maxHp: hp, state: 'idle', st: 0, wait: 1.2, clock: 0, move: null, next: null, done: 0, marked: 0, faked: false, dodged: 0, phase: 0, pulls: 0 },
-    stats: { perfect: 0, reserve: 0, hitsTaken: 0, time: 0, received: 0, regrets: 0 },
+    me: { hp: ME.hp, gi: GI_MAX, state: 'idle', st: 0, charge: 0, ward: 0, ring: null, sky: 0, evaded: false, buffer: 0, queued: false, eager: false, fromQueue: false, taps: 0, combo: 0, lastHit: -9, chance: null, received: 0, armed: true },
+    foe: { hp, maxHp: hp, state: 'idle', st: 0, wait: 1.2, clock: 0, move: null, next: null, done: 0, marked: 0, faked: false, dodged: 0, phase: 0, pulls: 0, floored: false },
+    stats: { techs: 0, ults: 0, perfect: 0, reserve: 0, hitsTaken: 0, time: 0, received: 0, regrets: 0 },
   };
 }
 
@@ -43,7 +44,7 @@ export function step(state, dtMs, input = {}) {
 }
 
 const draft = (s) => ({
-  ...s, me: { ...s.me, ring: s.me.ring && { ...s.me.ring } }, foe: { ...s.foe }, stats: { ...s.stats }, ally: s.ally && { ...s.ally },
+  ...s, me: { ...s.me, ring: s.me.ring && { ...s.me.ring } }, foe: { ...s.foe }, stats: { ...s.stats }, ally: s.ally && { ...s.ally }, act: s.act && { ...s.act }, clash: s.clash && { ...s.clash },
 });
 
 function context(s) {
@@ -69,7 +70,14 @@ function tick(cx, dt, input) {
   s.stats.time = s.t;
   s.slow = Math.max(0, s.slow - dt);
   s.reveal = Math.max(0, s.reveal - dt);
+  if (input.ult) startUlt(cx);
+  if (s.act || s.clash) {
+    if (s.act) stepUlt(cx, dt); else stepClash(cx, dt, Boolean(input.tap));
+    if (!s.over) checkEnd(cx);
+    return;
+  }
   if (input.ally) callAlly(cx);
+  stepChance(cx, dt);
   stepMe(cx, dt, input);
   if (!s.over) stepFoe(cx, dt * (s.slow > 0 ? 0.5 : 1));
   if (!s.over && def.goal === 'endure') {
@@ -127,7 +135,11 @@ export function cueOf(s) {
   const { me, foe } = s;
   const wait = untilLight({ s, diff });
   const left = me.gi - me.charge;
+  if (s.clash) return { act: 'strike', wait: Infinity };
+  if (s.act) return { act: null, wait: Infinity };
   if (me.ring) return { act: Math.abs(1 - me.ring.p) <= diff.ring ? 'let:guard' : null, wait };
+  // 받고 난 손을 계속 쥐고 있으면 다음 것을 제때 받지 못한다
+  if (me.state === 'guard' && wait > 0 && !me.received) return { act: 'let:guard', wait };
   const busy = me.state === 'guard' || (me.state === 'dodge' && !me.evaded);
   if (wait <= 0 && !busy) return { act: foe.move.ocean && guardArt(s) ? 'guard' : 'dodge', wait };
   if (me.state === 'charge' && left <= GRIP && left >= RESERVE) return { act: 'let:strike', wait };

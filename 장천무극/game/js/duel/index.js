@@ -5,20 +5,20 @@ import { createDuel, cueOf, step } from './engine.js';
 import { createStage } from './stage.js';
 import { createHud } from './hud.js';
 import { createPad } from './pad.js';
-import { createTeacher, buttonOf } from './teach.js';
+import { createTeacher, buttonOf, lessonsFor } from './teach.js';
 import { createBot } from './bot.js';
 
 export { FOES };
 
 const MAX_DT = 0.05;
-const NO_INPUT = { strike: false, guard: false, dodge: false, ally: false, pressed: {} };
+const NO_INPUT = { strike: false, guard: false, dodge: false, ally: false, ult: false, tap: false, pressed: {} };
 const FALL = ['주는 힘이 아니었다. 빼앗는 힘이었다.'];
 
 /** 결투 한 판. → {result:'win'|'lose'|'quit', stats}. demo:true 는 봇이 대신 싸운다(preview용). */
 export function startDuel(host, opts) {
-  const { foe, arts, ally = null, difficulty = 'normal', bond = 0, audio, reducedMotion = false, signal, lessons = true, demo = null, seed } = opts;
+  const { foe, arts, ally = null, difficulty = 'normal', bond = 0, chapter, audio, reducedMotion = false, signal, lessons = true, demo = null, seed } = opts;
   const def = FOES[foe];
-  let state = createDuel({ foe, arts, ally, difficulty, bond, seed: seed ?? Math.floor(Math.random() * 2 ** 32) });
+  let state = createDuel({ foe, arts, ally, difficulty, bond, chapter, seed: seed ?? Math.floor(Math.random() * 2 ** 32) });
   if (signal?.aborted) return Promise.resolve(outcome(state, 'quit'));
 
   const root = document.createElement('div');
@@ -30,7 +30,7 @@ export function startDuel(host, opts) {
   root.append(canvas, ...hud.nodes, pad.el);
   host.append(root);
   const stage = createStage(canvas, def, { reducedMotion, difficulty });
-  const teacher = createTeacher(def.teach ?? [], lessons && !demo);
+  const teacher = createTeacher(lessonsFor(def, state), lessons && !demo);
   const bot = demo ? createBot(demo) : null;
   const sound = createSounds(audio, def);
 
@@ -67,14 +67,14 @@ export function startDuel(host, opts) {
       state = r.state; events = r.events;
       for (const e of events) { stage.react(e, state); sound(e); narrate(e); }
       hud.sync(state, dt); pad.sync(state);
-      if (difficulty !== 'hard') pad.cue(state.over ? null : cueOf(state).act);
+      if (difficulty !== 'hard') pad.cue(state.over ? null : cueOf(state).act, state.clash ? '두드려!' : '지금');
       stage.draw(state, dt, false);
       const lesson = teacher.look(state, events);
       if (lesson) beginLesson(lesson);
       if (state.over) beginClose();
     }
     let carry = NO_INPUT;
-    const merge = (a, b) => ({ ...b, dodge: a.dodge || b.dodge, ally: a.ally || b.ally });
+    const merge = (a, b) => ({ ...b, dodge: a.dodge || b.dodge, ally: a.ally || b.ally, ult: a.ult || b.ult, tap: a.tap || b.tap });
 
     function beginLesson(lesson) {
       root.classList.add('is-teaching');
@@ -85,6 +85,7 @@ export function startDuel(host, opts) {
 
     function narrate(e) {
       if (e.type === 'phase' && e.line) hud.speak(e.line);
+      if (e.type === 'clash') hud.speak('맞붙었다! 두드려 밀어내라!', 2);
       if (e.type === 'ally') hud.speak(ALLIES[e.id].line, 1.8);
       if (e.type === 'empty') hud.speak('텅 비어 있었다.', 2.4);
     }
@@ -128,7 +129,7 @@ export function startDuel(host, opts) {
   });
 }
 
-const outcome = (s, result) => ({ result, stats: { perfect: s.stats.perfect, reserve: s.stats.reserve, hitsTaken: s.stats.hitsTaken, time: Math.round(s.stats.time * 10) / 10 } });
+const outcome = (s, result) => ({ result, stats: { perfect: s.stats.perfect, reserve: s.stats.reserve, hitsTaken: s.stats.hitsTaken, techs: s.stats.techs + s.stats.ults, time: Math.round(s.stats.time * 10) / 10 } });
 
 function createSounds(audio, def) {
   const play = (id) => audio?.sfx?.(id);
@@ -139,6 +140,7 @@ function createSounds(audio, def) {
     swing: () => play('whoosh'),
     dodge: () => play('wind'),
     evade: (e) => { if (e.perfect) play('perfect'); },
+    tech: () => play('perfect'), ult: () => play('gong'), ultHit: (e) => play(e.id === 'arrows' ? 'arrowhit' : 'heavy'), spirit: () => play('lamp'), clash: () => play('drum'), push: () => play('block'), clashEnd: (e) => play(e.won ? 'heavy' : 'hurt'),
     grip: () => play('heartbeat'),
     strike: (e) => play(e.blocked ? 'block' : e.spent >= 5 ? 'heavy' : 'hit'),
     receive: (e) => play(e.fresh ? 'block' : 'hurt'),

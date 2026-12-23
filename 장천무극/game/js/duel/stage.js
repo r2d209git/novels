@@ -3,6 +3,7 @@ import { drawFighter } from '../art/fighters.js';
 import { GI_MAX, RESERVE, GRIP, DIFFICULTY } from './rules.js';
 import { cueOf } from './engine.js';
 import { createFx } from './fx.js';
+import { createUltPainter, ultPoses } from './ults.js';
 
 const TAU = Math.PI * 2;
 const INK = { gold: '#d8c48f', lamp: '#ffcf78', moon: '#cdd3ea', mist: '#8d97bd', blood: '#a3201c', ember: '#e2574c', jade: '#7fb8a4', paper: '#f4efe2', night: '#05070f' };
@@ -12,6 +13,7 @@ const WIND = { thrust: 'windup_thrust', sweep: 'windup_sweep', palm: 'windup_pal
 const BLADE = { jinsam: 66, sohye: 78, namgungblade: 106, namgung: 82, hajokdo: 82, singjo: 82, sagara: 36, orak: 35, assassin: 35 };
 const REAR = { windup_sweep: (n) => 14 + n, windup_palm: (n) => 44 + n * 0.62, windup_dart: (n, who) => (who === 'sohye' ? 46 + n * 0.7 : 72), hurt: (n) => 50 + n * 0.6, down: () => 104 };
 const EDGE = 8;
+const DASH_TIME = 0.62;
 const APPROACH = 0.75; // 고리가 좁혀 오는 시간(초)
 
 export function createStage(canvas, def, { reducedMotion, difficulty }) {
@@ -19,6 +21,8 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
   const css = getComputedStyle(canvas);
   const fonts = { brush: css.getPropertyValue('--brush').trim() || 'serif' };
   const fx = createFx({ reducedMotion, fonts });
+  const ults = createUltPainter(c, { fonts, reducedMotion });
+  let dash = null, thrown = -9, ghosts = [];
   const guided = difficulty !== 'hard';
   let w = 0, h = 0, L = null, t = 0;
   const pose = { me: { id: 'ready', at: 0, dx: 0 }, foe: { id: 'idle', at: 0, dx: 0 } };
@@ -30,7 +34,7 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
     canvas.width = Math.max(1, Math.round(w * dpr)); canvas.height = Math.max(1, Math.round(h * dpr));
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sideways = padTop < h * 0.3; // 눕힌 전화기: 조작부가 무대 위에 겹친다
-    const floor = sideways ? h * 0.88 : padTop - 48;
+    const floor = sideways ? h * 0.88 : padTop - 92;
     const scale = Math.max(0.6, Math.min(w / 375, (floor - (sideways ? 60 : 86)) / (sideways ? 235 : 300), 1.9));
     const gap = Math.min(w * 0.25, 150 * scale);
     L = { scale, y: floor, me: w / 2 - gap, foe: w / 2 + gap, chest: 100 * scale };
@@ -44,9 +48,15 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
   function posture(s, dt) {
     const { me, foe } = s;
     const reach = (L.foe - L.me) * 0.42;
+    pose.me.lift = pose.foe.lift = pose.foe.spin = 0;
+    ghosts = ghosts.filter((g) => t - g.at < 0.26);
+    if (s.act) return actPosture(s.act, reach);
+    if (s.clash) return clashPosture(s.clash, dt);
+    if (dash && t - dash.at < DASH_TIME) { dashPosture(reach, dt); } else dash = null;
     const mine = { idle: 'ready', charge: 'windup_palm', strike: 'strike', dodge: 'dodge', hurt: 'hurt', tangle: 'hurt', regret: 'hurt', guard: me.ring ? 'turn' : s.arts.includes('sky') ? 'sky' : 'receive' }[me.state];
     const mdx = { charge: -6, strike: reach * 0.9, dodge: -24, hurt: -20, regret: -6, tangle: -12 }[me.state] ?? 0;
-    setPose(pose.me, ending ? ending.me : mine); ease(pose.me, ending ? 0 : mdx * L.scale ** 0.5, dt, me.state === 'strike' ? 26 : 15);
+    if (!dash) setPose(pose.me, ending ? ending.me : mine);
+    if (!dash) ease(pose.me, ending ? 0 : mdx * L.scale ** 0.5, dt, me.state === 'strike' ? 26 : 15);
 
     let id = 'idle', fdx = 0;
     if (foe.state === 'windup') {
@@ -58,10 +68,41 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
     else if (foe.state === 'open' || foe.state === 'empty') { id = 'hurt'; fdx = foe.state === 'open' ? -4 : 0; }
     else if (foe.wait - foe.st < 0.5) id = 'ready';
     if (t < foeHurtUntil) { id = 'hurt'; fdx = Math.max(fdx, 14); }
+    const fly = (t - thrown) / 0.6;
+    if (fly >= 0 && fly < 1.7 && !ending) { // 메치기: 한 바퀴 돌아 떨어지고 잠시 누워 있다
+      const k = Math.min(1, fly);
+      pose.foe.lift = 120 * Math.sin(Math.PI * k); pose.foe.spin = -TAU * k; id = k < 1 ? 'hurt' : 'down'; fdx = 26;
+    }
     if (def.who === 'hajokdo' || def.hollowBody) fdx *= 0.15; // 제자리에서 친다
     const foeId = ending ? ending.foe : id;
     const rear = (REAR[foeId]?.(BLADE[def.who] ?? 0, def.who) ?? 40) * L.scale;
     setPose(pose.foe, foeId); ease(pose.foe, Math.min(ending ? 10 : fdx, w - EDGE - rear - L.foe), dt, id === 'strike' ? 30 : 11);
+  }
+
+  function actPosture(act, reach) {
+    const p = ultPoses(act, reach / Math.sqrt(L.scale));
+    setPose(pose.me, p.me.pose); setPose(pose.foe, p.foe.pose);
+    const k = Math.sqrt(L.scale);
+    pose.me.dx = p.me.dx * k; pose.me.lift = p.me.lift; pose.foe.dx = p.foe.dx * k; pose.foe.lift = p.foe.lift; pose.foe.spin = p.foe.spin;
+    if (Math.abs(p.me.dx) > 30) leaveGhost();
+  }
+  // 맞붙음: 두 사람이 가운데서 밀고 밀린다
+  function clashPosture(clash, dt) {
+    setPose(pose.me, 'wrestle'); setPose(pose.foe, 'wrestle');
+    const mid = (L.foe - L.me) / 2 - 42 * L.scale, push = (clash.p - 0.5) * 90 * L.scale;
+    ease(pose.me, mid + push, dt, 16); ease(pose.foe, -mid + push, dt, 16);
+  }
+  // 파고들기: 상대를 스쳐 등 뒤로 나갔다가 제자리로 뛰어 돌아온다
+  function dashPosture(reach, dt) {
+    const k = (t - dash.at) / DASH_TIME, past = (L.foe - L.me) + 34 * L.scale;
+    setPose(pose.me, k < 0.55 ? 'strike' : 'dodge');
+    pose.me.dx = k < 0.32 ? past * (1 - (1 - k / 0.32) ** 3) : k < 0.55 ? past : past * (1 - (k - 0.55) / 0.45);
+    pose.me.lift = k > 0.55 ? 90 * Math.sin(Math.PI * (k - 0.55) / 0.45) : 0;
+    leaveGhost();
+  }
+  function leaveGhost() {
+    if (reducedMotion || (ghosts.length && t - ghosts.at(-1).at < 0.04)) return;
+    ghosts.push({ at: t, x: L.me + pose.me.dx, lift: pose.me.lift, id: pose.me.id, age: t - pose.me.at });
   }
 
   // ---- 엔진 이벤트를 몸으로
@@ -79,11 +120,25 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
         fx.splash(f.x - 16 * S, f.y, 1, 5 + e.spent * 2.2, e.blocked ? INK.mist : INK.night, 200 + e.spent * 26);
         fx.ring(f.x - 14 * S, f.y, 8, (30 + e.spent * 9) * S, e.reserve ? INK.lamp : INK.moon, 0.38, 2 + big * 4);
         if (e.dealt > 0.5 && !e.blocked) foeHurtUntil = t + 0.16 + big * 0.14;
+        if (e.combo > 0) fx.word(['하나', '둘'][e.combo - 1] ?? '셋', f.x - 10 * S, f.y - 74 * S, INK.paper, 24 + e.combo * 5);
         fx.stop(e.reserve ? 0.1 : 0.03 + big * 0.05); fx.shake(3 + e.spent * 0.9);
         if (e.reserve) { fx.word('유회', m.x + 40 * S, m.y - 104 * S, INK.lamp, 40); fx.flash(INK.lamp, 0.14); }
         else if (e.stance === 'empty' && !e.regret) fx.word('셋이 아니다', f.x, f.y - 96 * S, INK.mist, 22);
-        else if (e.blocked && !e.regret) fx.word('막혔다', f.x, f.y - 96 * S, INK.mist, 20);
+        else if (e.blocked && !e.regret && !e.tech && !e.combo) fx.word('막혔다', f.x, f.y - 96 * S, INK.mist, 20);
       },
+      tech() {
+        const name = { kick: '걷어차기', throw: '메치기', dash: '파고들기', sand: '흘려 치기', inside: '칼 안으로' }[e.id];
+        fx.word(name, f.x, f.y - 118 * S, INK.lamp, 36); fx.shake(9); fx.stop(0.08);
+        if (['dash', 'inside', 'sand'].includes(e.id)) { dash = { at: t }; fx.ring(f.x, f.y, 8, 120 * S, INK.paper, 0.4, 5); fx.splash(f.x, f.y, 1, 16, INK.paper, 380); }
+        if (e.id === 'throw') thrown = t;
+        if (e.id === 'kick') { foeHurtUntil = t + 0.45; fx.splash(f.x, L.y - 12, 1, 14, INK.moon, 300); }
+      },
+      spirit() { fx.ring(m.x, m.y, 30, 170 * S, INK.lamp, 0.7, 5); },
+      ult() { dash = null; glint = null; fx.flash(INK.paper, 0.3); },
+      ultHit() { fx.shake(e.last ? 16 : 8); fx.stop(e.last ? 0.12 : 0.03); fx.splash(f.x, f.y - pose.foe.lift * S, 1, e.last ? 26 : 10, e.id === 'flour' ? INK.paper : INK.lamp, 420); if (e.last) { fx.ring(f.x, f.y, 10, 190 * S, INK.lamp, 0.55, 8); fx.slow(0.2); } },
+      clash() { fx.shake(12); fx.flash(INK.paper, 0.25); fx.word('힘겨루기', w / 2, m.y - 128 * S, INK.lamp, 40); },
+      push() { const x = (m.x + f.x) / 2; fx.splash(x, m.y - 14 * S, Math.random() < 0.5 ? 1 : -1, 5, INK.lamp, 260); fx.shake(3); },
+      clashEnd() { fx.word(e.won ? '밀어냈다!' : '밀렸다', w / 2, m.y - 124 * S, e.won ? INK.lamp : INK.ember, 36); fx.shake(12); fx.stop(0.1); fx.ring((m.x + f.x) / 2, m.y, 10, 170 * S, e.won ? INK.lamp : INK.ember, 0.5, 7); },
       regret() { fx.word('회', m.x, m.y - 104 * S, INK.ember, 40); },
       ward() { fx.word('남긴 셋', m.x, m.y - 104 * S, INK.gold, 26); fx.ring(m.x, m.y, 24, 92 * S, INK.gold, 0.4, 6); fx.stop(0.07); },
       hurt() { fx.splash(m.x + 10, m.y, -1, 10, INK.blood, 260); fx.shake(9); fx.stop(0.05); fx.flash(INK.blood, 0.26); },
@@ -191,7 +246,7 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
 
   // 때의 고리: 밖에서 좁혀 와 금테에 닿는 순간부터 닿기 전까지가 누를 때다
   function timing(s) {
-    if (!guided || ending) return;
+    if (!guided || ending || s.act || s.clash) return;
     const { act, wait } = cueOf(s);
     const now = act === 'dodge' || act === 'guard';
     if (!now && (wait === Infinity || wait <= 0 || wait > APPROACH)) return;
@@ -202,6 +257,13 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
     ring(R, now ? 8 * S : 2.5 * S, now ? 1 : 0.6, color);
     if (!now) ring(R + 95 * S * (wait / APPROACH), 4 * S, 0.35 + 0.6 * (1 - wait / APPROACH), INK.paper);
     c.globalAlpha = 1;
+  }
+
+  function clashBar({ p }) {
+    const W = Math.min(300, w * 0.74), x = (w - W) / 2, y = L.y + 22;
+    c.globalAlpha = 0.8; c.fillStyle = INK.night; c.fillRect(x - 3, y - 3, W + 6, 16);
+    c.globalAlpha = 1; c.fillStyle = INK.lamp; c.fillRect(x, y, W * p, 10); c.fillStyle = INK.blood; c.fillRect(x + W * p, y, W * (1 - p), 10);
+    c.fillStyle = INK.paper; c.fillRect(x + W * p - 2, y - 6, 4, 22);
   }
 
   function hint(s) { // 살로 읽기, 그리고 육청완의 셈
@@ -237,9 +299,11 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
   }
 
   function fighter(p, who, x, facing, alpha, drop = 0) {
+    if (p.lift) drop += p.lift * L.scale;
     backlight(x, facing > 0 ? 'rgba(255,207,120,.5)' : 'rgba(205,211,234,.5)', alpha * 0.55);
     shadow(x, 40 * L.scale * alpha);
     c.save();
+    if (p.spin) { const cy = L.y - drop - 80 * L.scale; c.translate(x, cy); c.rotate(p.spin); c.translate(-x, -cy); }
     drawFighter(c, who, p.id, t - p.at, { x, y: L.y - drop, scale: L.scale, facing, alpha });
     c.restore();
   }
@@ -251,11 +315,15 @@ export function createStage(canvas, def, { reducedMotion, difficulty }) {
     const [ox, oy] = frozen ? [0, 0] : fx.offset();
     c.translate(ox, oy);
     if (def.waterfall) waterfall();
+    if (s.act) ults.veil(s.act, w, h);
     const fall = entering ? Math.max(0, 1 - (t - entering) / 0.4) : 0;
     const leaving = ending?.leaves ? Math.min(1, (t - ending.at) / 1.4) : 0;
     fighter(pose.foe, def.who, L.foe + pose.foe.dx + leaving * 70, -1, 1 - leaving, fall * fall * 260);
+    for (const g of ghosts) { c.save(); drawFighter(c, 'sobaek', g.id, g.age, { x: g.x, y: L.y - g.lift * L.scale, scale: L.scale, facing: 1, alpha: 0.32 * (1 - (t - g.at) / 0.26) }); c.restore(); }
     fighter(pose.me, 'sobaek', L.me + pose.me.dx, 1, 1);
-    if (!ending) giRing(s);
+    if (s.act) { ults.effect(s.act, mePos(), foePos(), L.scale, w, L.y); ults.title(s.act, w, Math.max(104, L.y - 262 * L.scale)); }
+    if (s.clash) clashBar(s.clash);
+    if (!ending && !s.act && !s.clash) giRing(s);
     guardLight(s); timing(s); signal(s); hint(s); fx.draw(c, w, h);
     c.restore();
     dim += ((ending?.scripted ? 0.72 : frozen ? 0.34 : 0) - dim) * Math.min(1, dt * 7);

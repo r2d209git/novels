@@ -4,11 +4,12 @@ export const RESERVE = 3;
 export const GRIP = 4; // 셋과 넷 사이: 유회(有悔)의 자리
 
 // lead: 빛이 켜지고 닿기까지. safe: 비키는 동안 닿지 않는 시간. safe가 lead보다 길어야 '빛이 켜진 동안 누르면 늘 성공'이 지켜진다
+// press: 힘겨루기에서 상대가 미는 힘
 // early: 빛보다 이만큼 먼저 누른 발은 기다렸다가 빛에 맞춰 나간다. opens: 이만큼 비켜 내면 틈이 열린다(꼭 맞으면 1, 아니면 0.5)
 export const DIFFICULTY = {
-  easy:   { tempo: 0.8,  power: 0.42, lead: 0.78, safe: 0.82, sweepSafe: 0.82, early: 9,   opens: 0.5,  perfect: 0.32, grip: 1.3, keep: true,  fresh: 1.3,  ring: 0.42, whiff: 0.1,  foeHp: 0.68, gap: 1.3 },
-  normal: { tempo: 0.93, power: 0.62, lead: 0.6,  safe: 0.64, sweepSafe: 0.64, early: 0.5, opens: 0.5,  perfect: 0.24, grip: 0.85, keep: false, fresh: 0.95, ring: 0.3,  whiff: 0.22, foeHp: 0.82, gap: 1.0 },
-  hard:   { tempo: 1.12, power: 1.12, lead: 0.4,  safe: 0.42, sweepSafe: 0.3,  early: 0,   opens: 0.75, perfect: 0.15, grip: 0.32, keep: false, fresh: 0.5,  ring: 0.13, whiff: 0.34, foeHp: 1.15, gap: 0.8 },
+  easy:   { tempo: 0.8,  power: 0.5,  lead: 0.78, safe: 0.82, sweepSafe: 0.82, early: 9,   opens: 0.5,  perfect: 0.32, grip: 1.3, keep: true,  fresh: 1.3,  ring: 0.42, whiff: 0.1, press: 0.14, foeHp: 0.95, gap: 1.3 },
+  normal: { tempo: 0.93, power: 0.8,  lead: 0.6,  safe: 0.64, sweepSafe: 0.64, early: 0.5, opens: 0.5,  perfect: 0.24, grip: 0.85, keep: false, fresh: 0.95, ring: 0.3,  whiff: 0.22, press: 0.22, foeHp: 1.22, gap: 1.0 },
+  hard:   { tempo: 1.12, power: 1.12, lead: 0.4,  safe: 0.42, sweepSafe: 0.3,  early: 0,   opens: 0.75, perfect: 0.15, grip: 0.32, keep: false, fresh: 0.5,  ring: 0.13, whiff: 0.34, press: 0.34, foeHp: 1.45, gap: 0.8 },
 };
 
 export const ME = {

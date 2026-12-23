@@ -1,4 +1,6 @@
 // 처음 만나는 조작을 그 자리에서 가르친다: 세상이 멈추고 한 줄, 그리고 눌러야 다시 흐른다.
+import { canUlt, ultOf } from './techs.js';
+
 const SOON = 0.36; // 금빛이 켜진 뒤, 눌러도 늦지 않은 때
 const untilHit = (s) => (s.foe.state === 'windup' ? s.foe.move.hits[s.foe.done] - s.foe.st : Infinity);
 const coming = (s, within, test = () => true) => untilHit(s) <= within && test(s.foe.move) && ['idle', 'charge', 'guard'].includes(s.me.state);
@@ -25,6 +27,18 @@ const LESSONS = {
   layers:  { need: 'guard', text: '열두 층이다. 펼치기를 눌러 받아라. 받을 때마다 하늘이 넓어진다.', when: (s) => coming(s, 0.25, (m) => m.ocean) },
   final:   { need: null, text: '그가 비었다. 셋을 남기고, 한 푼만 돌려주어라.', when: (s, ev) => saw(ev, 'empty') },
 };
+// 새 기술: 배운 장의 싸움에서 때가 왔을 때 한 번씩 알려 준다
+const TECH_LESSONS = {
+  combo: { need: 'strike', text: '틈이 열렸다. 치기를 짧게, 빠르게 세 번 두드려라!', when: (s) => s.t > 7 && s.foe.state === 'open' && s.me.state === 'idle' && s.me.gi > 6 },
+  dash: { need: 'strike', text: '비켜 냈다. 지금 바로 치기! 옆을 파고든다.', when: (s) => s.me.chance?.kind === 'evade' },
+  sand: { need: 'strike', text: '흘렸다. 지금 바로 치기! 그 힘까지 얹어 돌려준다.', when: (s) => s.me.chance?.kind === 'flow' },
+  inside: { need: 'strike', text: '칼 안쪽이다. 지금 바로 치기!', when: (s) => s.me.chance?.kind === 'blade' },
+  clash: { need: null, text: '맞붙었다. 아무 단추나 빠르게 두드려 밀어내라!', when: (s, ev) => saw(ev, 'clash') },
+  ult: { need: 'ult', text: '기세가 가득 찼다. 가운데 단추를 눌러 큰 기술을 써라!', when: (s) => canUlt(s) && s.foe.state !== 'windup' },
+};
+Object.assign(LESSONS, TECH_LESSONS);
+/** 상대가 가르치는 것 + 지금 쓸 수 있는 새 기술 */
+export const lessonsFor = (def, s) => [...(def.teach ?? []), ...s.techs.filter((id) => TECH_LESSONS[id]), ...(ultOf(s.techs) ? ['ult'] : [])];
 const FOLLOW = { hold: 'reserve', circle: 'closing', sky: 'wing' };
 const learned = new Set();
 export const forgetLessons = () => learned.clear();
